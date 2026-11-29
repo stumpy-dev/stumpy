@@ -117,9 +117,7 @@ def get_min_numba_numpy_version(min_python):
         )
         .pipe(
             lambda df: df.assign(
-                MIN_NUMPY=(
-                    df.NumPy.str.split().str[0].replace({".x": ""}, regex=True)
-                )
+                MIN_NUMPY=(df.NumPy.str.split().str[0].replace({".x": ""}, regex=True))
             )
         )
         .assign(
@@ -129,9 +127,7 @@ def get_min_numba_numpy_version(min_python):
         )
         # Only grab the first n rows that have the same minimum Python
         # version as the first row
-        .pipe(
-            lambda df: df.query("MIN_PYTHON_SPEC == @df.iloc[0]['MIN_PYTHON_SPEC']")
-        )
+        .pipe(lambda df: df.query("MIN_PYTHON_SPEC == @df.iloc[0]['MIN_PYTHON_SPEC']"))
         .query("COMPATIBLE == True")
         .pipe(lambda df: df.assign(MINOR=df.Numba.str.split(".").str[1]))
         .pipe(lambda df: df.assign(PATCH=df.Numba.str.split(".").str[2]))
