@@ -3,9 +3,7 @@
 import argparse
 import json
 import re
-import time
 from urllib import request
-from urllib.error import HTTPError
 
 import pandas as pd
 from docutils import nodes
