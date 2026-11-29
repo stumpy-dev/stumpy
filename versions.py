@@ -80,54 +80,64 @@ def get_min_numba_numpy_version(min_python):
     Find the minimum versions of Numba and NumPy that supports the specified
     `min_python` version
     """
-    url = "https://github.com/numba/numba/blob/main/docs/source/user/installing.rst"
-    try:
-        time.sleep(2)  # Avoid 429 error
-        df = (
-            pd.read_html(
-                url,
-                storage_options=HEADERS,
-            )[0]
-            .dropna()
-            .drop(columns=["Numba.1", "llvmlite", "LLVM", "TBB"])
-            .query('`Python`.str.contains("2.7") == False')
-            .query('`Numba`.str.contains(".x") == False')
-            .query('`Numba`.str.contains("{") == False')
-            .pipe(
-                lambda df: df.assign(
-                    MIN_PYTHON_SPEC=(
-                        df.Python.str.split().str[1].replace({"<=": ">="}, regex=True)
-                        + df.Python.str.split().str[0].replace({".x": ""}, regex=True)
-                    ).apply(SpecifierSet)
-                )
+    url = (
+        "https://raw.githubusercontent.com/numba/numba/"
+        "refs/heads/main/docs/source/user/installing.rst"
+    )
+
+    rst = request.urlopen(url).read()
+
+    doctree = publish_doctree(rst, settings_overrides={"report_level": 5})
+
+    extracted_table = []
+    for table_node in doctree.findall(nodes.table):
+        # Grab the first table (Version Support Information)
+        for row_node in table_node.findall(nodes.row):
+            extracted_table.append(
+                [entry.astext().strip() for entry in row_node.findall(nodes.entry)]
             )
-            .pipe(
-                lambda df: df.assign(
-                    MIN_NUMPY=(
-                        df.NumPy.str.split().str[0].replace({".x": ""}, regex=True)
-                    )
-                )
+        break
+
+    raw_df = pd.DataFrame(extracted_table[1:], columns=extracted_table[0])
+
+    df = (
+        raw_df.replace("", pd.NA)
+        .dropna()
+        .drop(columns=["llvmlite", "LLVM", "TBB"])
+        .query('`Python`.str.contains("2.7") == False')
+        .query('`Numba`.str.contains(".x") == False')
+        .query('`Numba`.str.contains("{") == False')
+        .pipe(
+            lambda df: df.assign(
+                MIN_PYTHON_SPEC=(
+                    df.Python.str.split().str[1].replace({"<=": ">="}, regex=True)
+                    + df.Python.str.split().str[0].replace({".x": ""}, regex=True)
+                ).apply(SpecifierSet)
             )
-            .assign(
-                COMPATIBLE=lambda row: row.apply(
-                    check_python_compatibility, axis=1, args=(Version(min_python),)
-                )
-            )
-            # Only grab the first n rows that have the same minimum Python
-            # version as the first row
-            .pipe(
-                lambda df: df.query("MIN_PYTHON_SPEC == @df.iloc[0]['MIN_PYTHON_SPEC']")
-            )
-            .query("COMPATIBLE == True")
-            .pipe(lambda df: df.assign(MINOR=df.Numba.str.split(".").str[1]))
-            .pipe(lambda df: df.assign(PATCH=df.Numba.str.split(".").str[2]))
-            .sort_values(["MINOR", "PATCH"], ascending=[False, True])
-            .iloc[-1]
         )
-    except HTTPError as e:
-        if e.code == 429:
-            time.sleep(2)  # Avoid 429 error
-            return get_min_numba_numpy_version(min_python)
+        .pipe(
+            lambda df: df.assign(
+                MIN_NUMPY=(
+                    df.NumPy.str.split().str[0].replace({".x": ""}, regex=True)
+                )
+            )
+        )
+        .assign(
+            COMPATIBLE=lambda row: row.apply(
+                check_python_compatibility, axis=1, args=(Version(min_python),)
+            )
+        )
+        # Only grab the first n rows that have the same minimum Python
+        # version as the first row
+        .pipe(
+            lambda df: df.query("MIN_PYTHON_SPEC == @df.iloc[0]['MIN_PYTHON_SPEC']")
+        )
+        .query("COMPATIBLE == True")
+        .pipe(lambda df: df.assign(MINOR=df.Numba.str.split(".").str[1]))
+        .pipe(lambda df: df.assign(PATCH=df.Numba.str.split(".").str[2]))
+        .sort_values(["MINOR", "PATCH"], ascending=[False, True])
+        .iloc[-1]
+    )
 
     return df.Numba, df.MIN_NUMPY
 
