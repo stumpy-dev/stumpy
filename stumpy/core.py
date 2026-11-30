@@ -2106,10 +2106,11 @@ def preprocess(
     M_T=None,
     Σ_T=None,
     T_subseq_isconstant=None,
+    val=0.0,
 ):
     """
     Creates a copy of the time series where all NaN and inf values
-    are replaced with zero. Also computes mean and standard deviation
+    are replaced with zero (or `val`). Also computes mean and standard deviation
     for every subsequence. Every subsequence that contains at least
     one NaN or inf value, will have a mean of np.inf. For the standard
     deviation these values are ignored. If all values are illegal, the
@@ -2147,6 +2148,9 @@ def preprocess(
         subsequence with at least one np.nan/np.inf will automatically have its
         corresponding value set to False in this boolean array.
 
+    val : float, default 0.0
+        The value to replace NaN/inf values with
+
     Returns
     -------
     T : numpy.ndarray
@@ -2167,18 +2171,18 @@ def preprocess(
     T_subseq_isconstant = process_isconstant(T, m, T_subseq_isconstant)
     if M_T is None or Σ_T is None:
         M_T, Σ_T = compute_mean_std(T, m)
-    T[np.isnan(T)] = 0
+    T[np.isnan(T)] = val
 
     return T, M_T, Σ_T, T_subseq_isconstant
 
 
-def preprocess_non_normalized(T, m, copy=True):
+def preprocess_non_normalized(T, m, copy=True, val=0.0):
     """
     Preprocess a time series that is to be used when computing a non-normalized (i.e.,
     without z-normalization) distance matrix.
 
     Creates a copy of the time series where all NaN and inf values
-    are replaced with zero. Every subsequence that contains at least
+    are replaced with zero (or `val`). Every subsequence that contains at least
     one NaN or inf value will have a `False` value in its `T_subseq_isfinite` `bool`
     array.
 
@@ -2195,6 +2199,9 @@ def preprocess_non_normalized(T, m, copy=True):
         input array `T` (False) or its copy (True). If `T` is a dataframe, then the
         data is always copied into a brand new array.
 
+    val : float, default 0.0
+        The value to replace NaN/inf values with
+
     Returns
     -------
     T : numpy.ndarray
@@ -2208,7 +2215,7 @@ def preprocess_non_normalized(T, m, copy=True):
     check_window_size(m, max_size=T.shape[-1])
     T_subseq_isfinite = rolling_isfinite(T, m)
     T[~np.isfinite(T)] = np.nan
-    T[np.isnan(T)] = 0
+    T[np.isnan(T)] = val
 
     return T, T_subseq_isfinite
 

@@ -118,3 +118,17 @@ def test_extract_several_consensus():
                 Ts_ref[i][np.isfinite(Ts_ref[i])],
                 atol=1.5e-07,
             )
+
+
+def test_aamp_ostinato_nan_inf():
+    Ts = [
+        np.array([np.nan, 1.0, 2.0, 100.0, -50.0, 300.0]),
+        np.array([0.0, 1.0, 2.0, -200.0, 400.0, -100.0]),
+        np.array([0.0, 1.0, 2.0, 500.0, -300.0, 200.0]),
+    ]
+    m = 3
+
+    cmp_radius, cmp_Ts_idx, cmp_subseq_idx = gpu_aamp_ostinato(Ts, m)
+    assert cmp_radius == 98.01020355044673
+    assert cmp_Ts_idx == 1
+    assert cmp_subseq_idx == 0

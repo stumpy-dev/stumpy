@@ -248,3 +248,32 @@ def test_extract_several_consensus_ostinatoed(dask_cluster):
                     ref_Ts[i][np.isfinite(ref_Ts[i])],
                     atol=1.5e-07,
                 )
+
+
+def test_ostinato_nan_inf():
+    Ts = [
+        np.array([np.nan, 1.0, 2.0, 100.0, -50.0, 300.0]),
+        np.array([0.0, 1.0, 2.0, -200.0, 400.0, -100.0]),
+        np.array([0.0, 1.0, 2.0, 500.0, -300.0, 200.0]),
+    ]
+    m = 3
+
+    cmp_radius, cmp_Ts_idx, cmp_subseq_idx = ostinato(Ts, m)
+    assert cmp_radius == 0.5842289781065817
+    assert cmp_Ts_idx == 2
+    assert cmp_subseq_idx == 1
+
+
+def test_ostinatoed_nan_inf(dask_cluster):
+    with Client(dask_cluster) as dask_client:
+        Ts = [
+            np.array([np.nan, 1.0, 2.0, 100.0, -50.0, 300.0]),
+            np.array([0.0, 1.0, 2.0, -200.0, 400.0, -100.0]),
+            np.array([0.0, 1.0, 2.0, 500.0, -300.0, 200.0]),
+        ]
+        m = 3
+
+        cmp_radius, cmp_Ts_idx, cmp_subseq_idx = ostinatoed(dask_client, Ts, m)
+        assert cmp_radius == 0.5842289781065817
+        assert cmp_Ts_idx == 2
+        assert cmp_subseq_idx == 1

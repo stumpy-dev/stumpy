@@ -311,7 +311,7 @@ def aamp_ostinato(Ts, m, p=2.0):
         (
             Ts_copy[i],
             Ts_subseq_isfinite[i],
-        ) = core.preprocess_non_normalized(T, m, copy=True)
+        ) = core.preprocess_non_normalized(T, m, copy=True, val=np.nan)
 
     bsf_radius, bsf_Ts_idx, bsf_subseq_idx = _aamp_ostinato(
         Ts_copy, m, Ts_subseq_isfinite, p
@@ -396,7 +396,7 @@ def aamp_ostinatoed(client, Ts, m, p=2.0):
         (
             Ts_copy[i],
             Ts_subseq_isfinite[i],
-        ) = core.preprocess_non_normalized(T, m, copy=True)
+        ) = core.preprocess_non_normalized(T, m, copy=True, val=np.nan)
 
     bsf_radius, bsf_Ts_idx, bsf_subseq_idx = _aamp_ostinato(
         Ts_copy,
