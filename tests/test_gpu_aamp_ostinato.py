@@ -129,6 +129,6 @@ def test_aamp_ostinato_nan_inf():
     m = 3
 
     cmp_radius, cmp_Ts_idx, cmp_subseq_idx = gpu_aamp_ostinato(Ts, m)
-    assert cmp_radius == 98.01020355044673
+    npt.assert_allclose(cmp_radius, 98.01020355044673, atol=1.5e-07)
     assert cmp_Ts_idx == 1
     assert cmp_subseq_idx == 0

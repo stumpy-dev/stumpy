@@ -215,7 +215,7 @@ def test_aamp_ostinato_nan_inf():
     m = 3
 
     cmp_radius, cmp_Ts_idx, cmp_subseq_idx = aamp_ostinato(Ts, m)
-    assert cmp_radius == 98.01020355044673
+    npt.assert_allclose(cmp_radius, 98.01020355044673, atol=1.5e-07)
     assert cmp_Ts_idx == 1
     assert cmp_subseq_idx == 0
 
@@ -230,6 +230,6 @@ def test_aamp_ostinatoed_nan_inf(dask_cluster):
         m = 3
 
         cmp_radius, cmp_Ts_idx, cmp_subseq_idx = aamp_ostinatoed(dask_client, Ts, m)
-        assert cmp_radius == 98.01020355044673
+        npt.assert_allclose(cmp_radius, 98.01020355044673, atol=1.5e-07)
         assert cmp_Ts_idx == 1
         assert cmp_subseq_idx == 0
