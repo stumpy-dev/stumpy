@@ -75,7 +75,7 @@ def non_normalized(non_norm, exclude=None, replace=None):
     the z-normalized function (or class) has a `normalize` parameter.
 
     With the exception of `normalize` parameter, the `non_norm` function (or class)
-    must have the same siganture as the `norm` function (or class) signature in order
+    must have the same signature as the `norm` function (or class) signature in order
     to be compatible. Please use a combination of the `exclude` and/or `replace`
     parameters when necessary.
 
@@ -103,7 +103,7 @@ def non_normalized(non_norm, exclude=None, replace=None):
 
     exclude : list, default None
         A list of function (or class) parameter names to exclude when comparing the
-        function (or class) signatures. When `exlcude is None`, this parameter is
+        function (or class) signatures. When `exclude is None`, this parameter is
         automatically set to `exclude = ["normalize", "p", "T_A_subseq_isconstant",
         T_B_subseq_isconstant]` by default.
 
@@ -687,7 +687,7 @@ def _welford_nanvar(a, w, a_subseq_isfinite):
         The rolling window size
 
     a_subseq_isfinite : numpy.ndarray
-        A boolean array that describes whether each subequence of length `w` within `a`
+        A boolean array that describes whether each subsequence of length `w` within `a`
         is finite.
 
     Returns
@@ -1345,7 +1345,7 @@ def mass_absolute(Q, T, T_subseq_isfinite=None, p=2.0, query_idx=None):
     query_idx : int, default None
         This is the index position along the time series, `T`, where the query
         subsequence, `Q`, is located. `query_idx` should be set to None if `Q`
-        is not a subsequence of `T`. If `Q` is a subsequence of `T`, provding
+        is not a subsequence of `T`. If `Q` is a subsequence of `T`, providing
         this argument is optional. If query_idx is provided, the distance between
         Q and T[query_idx : query_idx + m] will automatically be set to zero.
 
@@ -1671,7 +1671,7 @@ def mass(
         This is the index position along the time series, ``T``, where the query
         subsequence, ``Q``, is located. ``query_idx`` should be set to ``None`` if
         ``Q`` is not a subsequence of ``T``. If ``Q`` is a subsequence of ``T``,
-        provding this argument is optional. If ``query_idx`` is provided, the distance
+        providing this argument is optional. If ``query_idx`` is provided, the distance
         between ``Q`` and ``T[query_idx : query_idx + m]`` will automatically be set to
         zero.
 
@@ -1838,7 +1838,7 @@ def _mass_distance_matrix(
     query_idx : int, default None
         This is the index position along the time series, `T`, where the query
         subsequence, `Q`, is located. `query_idx` should be set to None if `Q`
-        is not a subsequence of `T`. If `Q` is a subsequence of `T`, provding
+        is not a subsequence of `T`. If `Q` is a subsequence of `T`, providing
         this argument is optional. If provided, the precision of computation
         can be slightly improved.
 
@@ -3089,7 +3089,7 @@ def _bfs_indices(n, fill_value=None):
     of index `5` is not index `1` or index `3`. Instead, it is index `6`! So, given only
     the indices, it is not possible to easily reconstruct the full tree (i.e., whether a
     given leaf index is a left or right child or which parent node that it should be
-    attached to). Therefore, to reduce the abiguity, you can choose to fill in the
+    attached to). Therefore, to reduce the ambiguity, you can choose to fill in the
     missing leaf nodes by specifying a `fill_value = -1`, which will produce a modified
     set of indices, `[ 4,  2,  7,  1,  3,  6,  8,  0, -1, -1, -1,  5, -1, -1, -1]` and
     represents the following fully populated tree:
@@ -3560,7 +3560,7 @@ def _find_matches(
         of subsequences of `T` whose distances to `Q` are less than or equal to
         `max_distance`, sorted by distance (lowest to highest). The second column
         consists of the corresponding indices in `D`. These are in fact the start index
-        of susequences in `T` selected as the match of `Q`.
+        of subsequences in `T` selected as the match of `Q`.
 
     """
     D = D.copy()

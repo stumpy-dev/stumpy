@@ -80,10 +80,10 @@ def _compute_diagonal(
         The (top-k) matrix profile, sorted in ascending order per row
 
     PL : numpy.ndarray
-        The top-1 left marix profile
+        The top-1 left matrix profile
 
     PR : numpy.ndarray
-        The top-1 right marix profile
+        The top-1 right matrix profile
 
     I : numpy.ndarray
         The (top-k) matrix profile indices

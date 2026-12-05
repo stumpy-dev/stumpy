@@ -23,7 +23,7 @@ def _add_assoc(x, y):  # pragma: no cover
     Returns
     -------
     out : float
-        The ouput valus
+        The output values
 
     Notes
     -----

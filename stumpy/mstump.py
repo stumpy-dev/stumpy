@@ -61,7 +61,7 @@ def _multi_mass(
     query_idx : int, default None
         This is the index position along each of the time series in `T`, where
         the query subsequence, `Q`, is located. `query_idx` should be set to None
-        if `Q` is not a subsequence of `T`. If `Q` is a subsequence of `T`, provding
+        if `Q` is not a subsequence of `T`. If `Q` is a subsequence of `T`, providing
         this argument is optional. If query_idx is provided, the distance between Q
         and `T[:, query_idx : query_idx + m]` will automatically be set to zero.
 
