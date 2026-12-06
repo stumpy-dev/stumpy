@@ -116,6 +116,20 @@ def test_mpdist_snippets(T, m, k):
     npt.assert_allclose(cmp_regimes, ref_regimes, atol=1.5e-07)
 
 
+def test_mpdist_snippets_len_T_multiple_of_m():
+    # Regression test: when `len(T) % m == 0`, the final non-overlapping
+    # window must be included rather than dropped
+    T = np.array([1.0, 2.0, 3.0, 4.0, 4.0, 3.0, 2.0, 1.0])
+
+    D = _get_all_profiles(T, m=4)
+    npt.assert_equal(D.shape[0], 2)
+
+    _, cmp_indices, *_ = snippets(T, m=4, k=2)
+    # Both non-overlapping windows (starting at 0 and 4) must be selected;
+    # their ranking order is not asserted
+    npt.assert_array_equal(np.sort(cmp_indices), np.array([0, 4]))
+
+
 @pytest.mark.parametrize("T", test_data)
 @pytest.mark.parametrize("m", m)
 @pytest.mark.parametrize("k", k)
