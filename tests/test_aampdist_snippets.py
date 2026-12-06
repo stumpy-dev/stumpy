@@ -99,8 +99,7 @@ def test_aampdist_snippets_len_T_multiple_of_m():
 
     _, cmp_indices, *_ = aampdist_snippets(T, m=4, k=2)
     # Both non-overlapping windows (starting at 0 and 4) must be selected;
-    # their ranking order is not asserted since it depends on the
-    # (non-normalized) AAMP distances
+    # their ranking order is not asserted
     npt.assert_array_equal(np.sort(cmp_indices), np.array([0, 4]))
 
 
