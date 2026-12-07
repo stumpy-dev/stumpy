@@ -377,7 +377,8 @@ def z_norm(a, axis=0, threshold=config.STUMPY_STDDEV_THRESHOLD):
         An array with z-normalized values computed along a specified axis.
     """
     std = np.std(a, axis, keepdims=True)
-    std[np.less(std, threshold, where=~np.isnan(std))] = 1.0
+    # NaNs are never less than `threshold`, so they are left untouched
+    std[std < threshold] = 1.0
 
     return (a - np.mean(a, axis, keepdims=True)) / std
 

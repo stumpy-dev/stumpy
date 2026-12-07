@@ -1,6 +1,7 @@
 import functools
 import math
 import os
+import warnings
 from unittest.mock import patch
 
 import mersenne
@@ -1974,3 +1975,25 @@ def test_check_self_join():
     with pytest.warns(UserWarning):
         ignore_trivial = False
         core.check_self_join(ignore_trivial)
+
+
+def test_z_norm_does_not_use_uninitialized_mask():
+    # Regression test for #1257: `np.less(..., where=...)` without `out=`
+    # leaves the masked-out entries uninitialized (NumPy >= 2.5 warns about
+    # it). A plain comparison is `False` for NaNs, so NaNs are left untouched.
+    T = np.random.default_rng(0).random((3, 100))
+    T[1, 10:20] = np.nan
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        cmp = core.z_norm(T, axis=1)
+
+    messages = [str(w.message) for w in caught]
+    assert not any("uninitialized memory" in message for message in messages)
+
+    npt.assert_array_equal(np.isnan(cmp), np.isnan(naive.z_norm(T, axis=1)))
+
+    # A zero-variance row is still normalized with a std of 1.0
+    npt.assert_array_equal(
+        core.z_norm(np.ones((2, 10)), axis=1), np.zeros((2, 10), dtype=np.float64)
+    )
