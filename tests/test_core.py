@@ -1997,3 +1997,16 @@ def test_z_norm_does_not_use_uninitialized_mask():
     npt.assert_array_equal(
         core.z_norm(np.ones((2, 10)), axis=1), np.zeros((2, 10), dtype=np.float64)
     )
+
+
+def test_z_norm_inf():
+    # Regression test for #1257 (case reported by @koustavx08): an `inf` in
+    # the input makes `np.std` NaN, and a NaN std must be left alone so that
+    # the output is all NaN instead of leaking `-inf` values
+    a = np.array([1.0, 2.0, np.inf])
+    npt.assert_array_equal(core.z_norm(a), np.full(a.shape, np.nan))
+
+    A = np.array([[1.0, 2.0, np.inf], [1.0, 2.0, 3.0]])
+    cmp = core.z_norm(A, axis=1)
+    npt.assert_array_equal(cmp[0], np.full(3, np.nan))
+    npt.assert_allclose(cmp[1], np.array([-1.22474487, 0.0, 1.22474487]), atol=1.5e-07)
