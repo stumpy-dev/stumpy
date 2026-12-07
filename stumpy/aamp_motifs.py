@@ -71,7 +71,9 @@ def _aamp_motifs(
         first match is always the self-match/trivial-match for each motif.
 
     max_motifs : int
-        The maximum number of motifs to return.
+        The maximum number of motifs to return. To consider returning all possible
+        valid motifs, try setting `max_motifs` to the length of your input matrix
+        profile (i.e., ``max_motifs=len(P)``)
 
     atol : float, default 1e-8
         The absolute tolerance parameter. This value will be added to `max_distance`
@@ -85,9 +87,9 @@ def _aamp_motifs(
         self-match/trivial-match for each motif.
 
     motif_indices : numpy.ndarray
-        The indices corresponding to a set of subsequences matches for each motif
+        The indices corresponding to a set of subsequences matches for each motif.
         Note that the first column always corresponds to the index for the
-        self-match/trivial-match for each motif
+        self-match/trivial-match for each motif.
     """
     n = T.shape[1]
     l = P.shape[1]
@@ -118,7 +120,7 @@ def _aamp_motifs(
         query_matches = aamp_match(
             Q,
             T,
-            max_matches=None,
+            max_matches=max_matches,
             max_distance=max_distance,
             atol=atol,
             query_idx=candidate_idx,

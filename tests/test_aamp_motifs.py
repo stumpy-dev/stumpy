@@ -44,6 +44,69 @@ def naive_aamp_match(Q, T, p, excl_zone, max_distance):
     return np.array(result, dtype=object)
 
 
+def naive_aamp_motifs(T, m, max_motifs, max_matches, p=2.0):
+    # To avoid complexity, this naive function is written
+    # such that each array in the ouput has shape
+    # (max_motif, max_matches).
+
+    # To this end, the following items are considered:
+    # 1. `max_distance` and `cutoff` are both hardcoded and
+    # set to np.inf
+    # 2. If the number of subsequence, i.e. `len(T)-m+1`, is
+    # not less than `m * max_motifs * max_matches`, then the
+    # output definitely has the shape (max_motif, max_matches).
+
+    l = len(T) - m + 1
+    excl_zone = int(np.ceil(m / 4))
+
+    output_shape = (max_motifs, max_matches)
+    motif_distances = np.full(output_shape, -np.inf, dtype=np.float64)
+    motif_indices = np.full(output_shape, -1, dtype=np.int64)
+
+    D = naive.aamp_distance_matrix(T, T, m, p)
+    D[np.isnan(D)] = np.inf
+    for i in range(D.shape[0]):
+        naive.apply_exclusion_zone(D[i], i, excl_zone, np.inf)
+
+    P = np.min(D, axis=1)
+    for i in range(max_motifs):
+        distances = []
+        indices = []
+
+        idx = np.argmin(P)
+
+        # self match
+        distances.append(0)
+        indices.append(idx)
+        naive.apply_exclusion_zone(P, idx, excl_zone, np.inf)
+
+        # Explore distance profile D[idx] till `max_matches` are found.
+        naive.apply_exclusion_zone(D[idx], idx, excl_zone, np.inf)
+        for _ in range(l):
+            if len(distances) >= max_matches:
+                break
+
+            nn = np.argmin(D[idx])
+            distances.append(D[idx, nn])
+            indices.append(nn)
+
+            # Update D[idx] to avoid finding matches that are trivial to
+            # each other.
+            naive.apply_exclusion_zone(D[idx], nn, excl_zone, np.inf)
+
+            # Update P after the discovery of each match so that the
+            # match cannot be selected as the motif next time.
+            naive.apply_exclusion_zone(P, nn, excl_zone, np.inf)
+
+            # Note that a discovered match cannot be selected as motif but
+            # it can still be selected again as a match for another motif.
+
+        motif_distances[i] = distances
+        motif_indices[i] = indices
+
+    return motif_distances, motif_indices
+
+
 def test_aamp_motifs_one_motif():
     # The top motif for m=3 is a [0 1 0] at indices 0 and 5, while the occurrence
     # at index 9 is not a motif in the aamp case.
@@ -125,6 +188,39 @@ def test_aamp_motifs_two_motifs():
         # We ignore indices because of sorting ambiguities for equal distances.
         # As long as the distances are correct, the indices will be too.
         npt.assert_allclose(cmp_distance_values, ref_profile_values, atol=1.5e-06)
+
+
+def test_aamp_motifs():
+    T = rng.RNG.rand(64)
+    m = 3
+
+    max_motifs = 3
+    max_matches = 4
+    max_distance = np.inf
+    cutoff = np.inf
+
+    for p in [1.0, 2.0, 3.0]:
+        # naive
+        # `max_distance` and `cutoff` are hard-coded, and set to np.inf.
+        ref_distances, ref_indices = naive_aamp_motifs(
+            T, m, max_motifs, max_matches, p=p
+        )
+
+        # performant
+        mp = naive.aamp(T, m, p=p, row_wise=True)
+        cmp_distance, cmp_indices = aamp_motifs(
+            T,
+            mp[:, 0].astype(np.float64),
+            min_neighbors=1,
+            max_distance=max_distance,
+            cutoff=cutoff,
+            max_matches=max_matches,
+            max_motifs=max_motifs,
+            p=p,
+        )
+
+        npt.assert_allclose(cmp_indices, ref_indices, atol=1.5e-07)
+        npt.assert_allclose(cmp_distance, ref_distances, atol=1.5e-07)
 
 
 def test_aamp_naive_match_exact():
