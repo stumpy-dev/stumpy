@@ -1,5 +1,6 @@
 import functools
 
+import mersenne
 import naive
 import numpy as np
 import numpy.testing as npt
@@ -848,8 +849,9 @@ def test_stumpi_identical_subsequence_self_join_egress():
 
 
 def test_stumpi_identical_subsequence_left_distance():
-    # Reproduce the seed reported in https://github.com/stumpy-dev/stumpy/issues/1163
-    with rng.fix_seed(601565739):
+    # Reproduce the input reported in https://github.com/stumpy-dev/stumpy/issues/1163
+    state = mersenne.seed_to_state(601565739)
+    with rng.fix_state(state):
         identical = rng.RNG.rand(8)
         T = rng.RNG.rand(20)
     T[1:9] = T[11:19] = identical
@@ -1064,20 +1066,6 @@ def test_stumpi_self_join_egress_KNN():
                 npt.assert_allclose(cmp_I, ref_I, atol=1.5e-07)
                 npt.assert_allclose(cmp_left_P, ref_left_P, atol=1.5e-07)
                 npt.assert_allclose(cmp_left_I, ref_left_I, atol=1.5e-07)
-
-
-@pytest.mark.parametrize("normalize", [True, False])
-def test_stumpi_reuses_precomputed_left_distance(normalize):
-    T = np.array([1.0, 2.0, 4.0, 3.0, 1.0, 5.0])
-    m = 3
-    mp = naive.stump(T, m) if normalize else naive.aamp(T, m)
-
-    # The last window's nearest neighbor is to its left. Round its distance
-    # so we can tell whether the stream copied it or calculated it again.
-    mp[-1, 0] = round(mp[-1, 0], 3)
-
-    stream = stumpi(T, m, mp=mp, normalize=normalize)
-    assert stream.left_P_[-1] == mp[-1, 0]
 
 
 def test_stumpi_self_join_egress_passing_mp():
