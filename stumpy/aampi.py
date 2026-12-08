@@ -160,7 +160,7 @@ class aampi:
 
         # Only re-compute the `i`-th left matrix profile value, `self._left_P[i]`,
         # when `self._I[i] != self._left_I[i]`
-        for i in np.flatnonzero(self._left_I >= 0 & ~mask):
+        for i in np.flatnonzero((self._left_I >= 0) & ~mask):
             j = self._left_I[i]
             if j >= 0:
                 self._left_P[i] = np.linalg.norm(
