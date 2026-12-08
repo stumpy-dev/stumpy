@@ -162,10 +162,9 @@ class aampi:
         # when `self._I[i] != self._left_I[i]`
         for i in np.flatnonzero((self._left_I >= 0) & ~mask):
             j = self._left_I[i]
-            if j >= 0:
-                self._left_P[i] = np.linalg.norm(
-                    self._T[i : i + self._m] - self._T[j : j + self._m], ord=self._p
-                )
+            self._left_P[i] = np.linalg.norm(
+                self._T[i : i + self._m] - self._T[j : j + self._m], ord=self._p
+            )
 
         Q = self._T[-self._m :]
         self._p_norm = core.mass_absolute(Q, self._T, p=self._p) ** self._p
