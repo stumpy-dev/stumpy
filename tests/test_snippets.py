@@ -16,6 +16,24 @@ k = [1, 2, 3]
 
 
 @pytest.mark.parametrize("T", test_data)
+@pytest.mark.parametrize("k", [0, -1])
+def test_snippets_invalid_k(T, k):
+    with pytest.raises(ValueError, match="must be greater than or equal to 1"):
+        snippets(T, m=8, k=k)
+
+
+@pytest.mark.parametrize("T", test_data)
+@pytest.mark.parametrize(
+    "kwargs", [{"s": 0}, {"s": -1}, {"percentage": 0.0}, {"percentage": -0.5}]
+)
+def test_snippets_invalid_s(T, kwargs):
+    with pytest.raises(ValueError, match="must be greater than or"):
+        snippets(T, m=8, k=2, **kwargs)
+    with pytest.raises(ValueError, match="must be greater than or"):
+        snippets(T, m=8, k=2, normalize=False, **kwargs)
+
+
+@pytest.mark.parametrize("T", test_data)
 @pytest.mark.parametrize("m", m)
 def test_get_all_mpdist_profiles(T, m):
     ref_profiles = naive.get_all_mpdist_profiles(T, m)
