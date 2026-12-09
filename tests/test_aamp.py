@@ -27,6 +27,13 @@ def test_aamp_int_input():
         aamp(np.arange(10), 5)
 
 
+@pytest.mark.parametrize("p", [0.0, -1.0, -2.0, np.inf, -np.inf, np.nan])
+def test_aamp_invalid_p(p):
+    T = rng.RNG.uniform(-1000, 1000, size=64).astype(np.float64)
+    with pytest.raises(ValueError, match="must be a positive, finite float"):
+        aamp(T, 5, p=p)
+
+
 @pytest.mark.parametrize("T_A, T_B", test_data)
 def test_aamp_self_join(T_A, T_B):
     m = 3

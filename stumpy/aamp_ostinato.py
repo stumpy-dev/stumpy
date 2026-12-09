@@ -302,6 +302,8 @@ def aamp_ostinato(Ts, m, p=2.0):
     central motif it is necessary to search the subsequences with the
     best radius via `stumpy.ostinato._get_central_motif`
     """
+    core.check_p(p)
+
     if not isinstance(Ts, list):  # pragma: no cover
         raise ValueError(f"`Ts` is of type `{type(Ts)}` but a `list` is expected")
 

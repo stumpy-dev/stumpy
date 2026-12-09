@@ -648,6 +648,27 @@ def check_window_size(m, max_size=None, n=None):
             warnings.warn(msg)
 
 
+def check_p(p):
+    """
+    Check that the p-norm, `p`, is a positive, finite float
+
+    Parameters
+    ----------
+    p : float
+        The p-norm to apply for computing the Minkowski distance
+
+    Returns
+    -------
+    None
+    """
+    if not np.isfinite(p) or p <= 0.0:
+        raise ValueError(
+            f"The p-norm, `p = {p}`, must be a positive, finite float. "
+            + "A non-positive or non-finite `p` does not define a valid "
+            + "Minkowski distance."
+        )
+
+
 def sliding_dot_product(Q, T):
     """
     Calculate the sliding window dot product.
