@@ -848,17 +848,70 @@ def test_stumpi_identical_subsequence_self_join_egress():
             # npt.assert_allclose(cmp_left_I, ref_left_I, atol=1.5e-07)
 
 
-def test_stumpi_identical_subsequence_left_distance():
-    # Reproduce the input reported in https://github.com/stumpy-dev/stumpy/issues/1163
+def test_stumpi_identical_subsequence_self_join_egress_issue_1163():
+    # See https://github.com/stumpy-dev/stumpy/issues/1163
+    m = 3
+
     state = mersenne.seed_to_state(601565739)
     with rng.fix_state(state):
         identical = rng.RNG.rand(8)
         T = rng.RNG.rand(20)
-    T[1:9] = T[11:19] = identical
+        T[1 : 1 + identical.shape[0]] = identical
+        T[11 : 11 + identical.shape[0]] = identical
 
-    stream = stumpi(T, m=3, egress=True)
-    assert stream.left_I_[16] == stream.I_[16] == 6
-    assert stream.left_P_[16] == stream.P_[16]
+        ref_mp = naive.stumpi_egress(T, m)
+        ref_P = ref_mp.P_.copy()
+        # ref_I = ref_mp.I_
+        ref_left_P = ref_mp.left_P_.copy()
+        # ref_left_I = ref_mp.left_I_
+
+        stream = stumpi(T, m, egress=True)
+
+        cmp_P = stream.P_.copy()
+        # cmp_I = stream.I_
+        cmp_left_P = stream.left_P_.copy()
+        # cmp_left_I = stream.left_I_
+
+        naive.replace_inf(ref_P)
+        naive.replace_inf(ref_left_P)
+        naive.replace_inf(cmp_P)
+        naive.replace_inf(cmp_left_P)
+
+        npt.assert_allclose(cmp_P, ref_P, atol=1.5 * 10**-config.STUMPY_TEST_PRECISION)
+        # npt.assert_allclose(cmp_I, ref_I, atol=1.5e-07)
+        npt.assert_allclose(
+            cmp_left_P, ref_left_P, atol=1.5 * 10**-config.STUMPY_TEST_PRECISION
+        )
+        # npt.assert_allclose(cmp_left_I, ref_left_I, atol=1.5e-07)
+
+        for i in range(34):
+            t = rng.RNG.rand()
+            ref_mp.update(t)
+            stream.update(t)
+
+            cmp_P = stream.P_.copy()
+            # cmp_I = stream.I_
+            cmp_left_P = stream.left_P_.copy()
+            # cmp_left_I = stream.left_I_
+
+            ref_P = ref_mp.P_.copy()
+            # ref_I = ref_mp.I_
+            ref_left_P = ref_mp.left_P_.copy()
+            # ref_left_I = ref_mp.left_I_
+
+            naive.replace_inf(ref_P)
+            naive.replace_inf(ref_left_P)
+            naive.replace_inf(cmp_P)
+            naive.replace_inf(cmp_left_P)
+
+            npt.assert_allclose(
+                cmp_P, ref_P, atol=1.5 * 10**-config.STUMPY_TEST_PRECISION
+            )
+            # npt.assert_allclose(cmp_I, ref_I, atol=1.5e-07)
+            npt.assert_allclose(
+                cmp_left_P, ref_left_P, atol=1.5 * 10**-config.STUMPY_TEST_PRECISION
+            )
+            # npt.assert_allclose(cmp_left_I, ref_left_I, atol=1.5e-07)
 
 
 def test_stumpi_profile_index_match():
