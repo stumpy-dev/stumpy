@@ -201,6 +201,21 @@ def test_check_window_size_excl_zone():
         core.check_window_size(m, max_size=len(T), n=len(T))
 
 
+def test_z_norm_inf():
+    # `np.std` is NaN when `a` contains `inf` and a NaN std must not be
+    # replaced with 1.0, so every z-normalized value is NaN
+    a = np.array([1.0, 2.0, np.inf])
+    ref = np.full(a.shape, np.nan)
+    comp = core.z_norm(a)
+    npt.assert_almost_equal(ref, comp)
+
+    A = np.array([[1.0, 2.0, np.inf], [1.0, 2.0, 3.0]])
+    ref = naive.z_norm(A, axis=1)
+    ref[0] = np.nan
+    comp = core.z_norm(A, axis=1)
+    npt.assert_almost_equal(ref, comp)
+
+
 @pytest.mark.parametrize("Q, T", test_data)
 def test_sliding_dot_product(Q, T):
     ref_mp = naive.rolling_window_dot_product(Q, T)
