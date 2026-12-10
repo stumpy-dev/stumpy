@@ -46,7 +46,7 @@ def naive_aamp_match(Q, T, p, excl_zone, max_distance):
 
 def naive_aamp_motifs(T, m, max_motifs, max_matches, p=2.0):
     # To avoid complexity, this naive function is written
-    # such that each array in the ouput has shape
+    # such that each array in the output has shape
     # (max_motif, max_matches).
 
     # To this end, the following items are considered:
