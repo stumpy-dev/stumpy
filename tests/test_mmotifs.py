@@ -228,3 +228,17 @@ def test_mmotifs_with_default_parameters_with_isconstant(T):
     npt.assert_allclose(cmp_motif_indices, ref_motif_indices, atol=1.5e-07)
     npt.assert_allclose(cmp_motif_subspaces, ref_motif_subspaces, atol=1.5e-07)
     npt.assert_allclose(cmp_motif_mdls, ref_motif_mdls, atol=1.5e-07)
+
+
+@pytest.mark.parametrize("T", test_data)
+@pytest.mark.parametrize("max_distance", [10, np.int64(10), np.float32(10.0)])
+def test_mmotifs_max_distance_numeric_types(T, max_distance):
+    m = 4
+    excl_zone = int(np.ceil(m / config.STUMPY_EXCL_ZONE_DENOM))
+    P, I = naive.mstump(T, m, excl_zone)
+
+    ref = mmotifs(T, P, I, max_distance=10.0)
+    cmp = mmotifs(T, P, I, max_distance=max_distance)
+
+    npt.assert_allclose(cmp[0], ref[0], atol=1.5e-07)
+    npt.assert_allclose(cmp[1], ref[1], atol=1.5e-07)

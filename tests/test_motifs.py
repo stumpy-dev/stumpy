@@ -685,3 +685,32 @@ def test_motifs_with_max_matches_none():
 
     npt.assert_(ref_len >= cmp_distance.shape[1])
     npt.assert_(ref_len >= cmp_indices.shape[1])
+
+
+@pytest.mark.parametrize("max_distance", [1, np.int64(1), np.float32(1.0)])
+def test_match_max_distance_numeric_types(max_distance):
+    T = rng.RNG.rand(64)
+    Q = T[10:20]
+
+    ref = match(Q, T, max_matches=None, max_distance=1.0)
+    cmp = match(Q, T, max_matches=None, max_distance=max_distance)
+
+    npt.assert_allclose(cmp.astype(np.float64), ref.astype(np.float64), atol=1.5e-07)
+
+
+@pytest.mark.parametrize("max_distance", [1, np.int64(1), np.float32(1.0)])
+def test_motifs_max_distance_numeric_types(max_distance):
+    T = rng.RNG.rand(64)
+    m = 3
+    mp = naive.stump(T, m, row_wise=True)
+    P = mp[:, 0].astype(np.float64)
+
+    ref_distances, ref_indices = motifs(
+        T, P, max_distance=1.0, cutoff=np.inf, max_motifs=3
+    )
+    cmp_distances, cmp_indices = motifs(
+        T, P, max_distance=max_distance, cutoff=np.inf, max_motifs=3
+    )
+
+    npt.assert_allclose(cmp_indices, ref_indices, atol=1.5e-07)
+    npt.assert_allclose(cmp_distances, ref_distances, atol=1.5e-07)

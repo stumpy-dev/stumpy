@@ -2,6 +2,7 @@
 # Copyright 2019 TD Ameritrade. Released under the terms of the 3-Clause BSD license.
 # STUMPY is a trademark of TD Ameritrade IP Company, Inc. All rights reserved.
 
+import numbers
 import warnings
 
 import numpy as np
@@ -111,7 +112,7 @@ def _aamp_motifs(
         # and T), then we can stop the iteration if the matrix profile value of Q is
         # larger than the maximum distance.
         if (
-            isinstance(max_distance, float) and profile_value > max_distance
+            isinstance(max_distance, numbers.Real) and profile_value > max_distance
         ):  # pragma: no cover
             break
 

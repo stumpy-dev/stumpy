@@ -1989,3 +1989,18 @@ def test_check_self_join():
     with pytest.warns(UserWarning):
         ignore_trivial = False
         core.check_self_join(ignore_trivial)
+
+
+@pytest.mark.parametrize(
+    "max_distance", [2, np.int64(2), np.float32(2.0), np.float64(2.0)]
+)
+def test_find_matches_max_distance_numeric_types(max_distance):
+    # `max_distance` may be any real number, not only a Python `float`
+    D = np.array([0.5, 3.0, 1.5, 4.0, 0.2, 5.0, 2.5, 6.0])
+    excl_zone = 0
+    ref_matches = core._find_matches(D, excl_zone, 2.0)
+    cmp_matches = core._find_matches(D, excl_zone, max_distance)
+
+    npt.assert_allclose(
+        cmp_matches.astype(np.float64), ref_matches.astype(np.float64), atol=1.5e-07
+    )
