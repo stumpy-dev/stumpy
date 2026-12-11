@@ -100,6 +100,13 @@ def _get_all_profiles(
         percentage = np.clip(percentage, 0.0, 1.0)
         s = min(math.ceil(percentage * m), m)
 
+    if s < 1:
+        raise ValueError(
+            f"The sub-subsequence length, `s = {s}`, must be greater than or "
+            + "equal to 1. Please provide a positive `s` or a `percentage` "
+            + "that is greater than 0.0."
+        )
+
     right_pad = 0
     T_subseq_isconstant = core.process_isconstant(T, s, mpdist_T_subseq_isconstant)
     n_contiguous_windows = int(T.shape[0] // m)
@@ -284,6 +291,12 @@ def snippets(
         )
 
     check_window_size(m, max_size=T.shape[0] // 2)
+
+    if k < 1:
+        raise ValueError(
+            f"The number of snippets, `k = {k}`, must be greater than or "
+            + "equal to 1."
+        )
 
     D = _get_all_profiles(
         T,

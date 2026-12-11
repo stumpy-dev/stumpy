@@ -101,6 +101,13 @@ def _get_all_aampdist_profiles(
         percentage = np.clip(percentage, 0.0, 1.0)
         s = min(math.ceil(percentage * m), m)
 
+    if s < 1:
+        raise ValueError(
+            f"The sub-subsequence length, `s = {s}`, must be greater than or "
+            + "equal to 1. Please provide a positive `s` or a `percentage` "
+            + "that is greater than 0.0."
+        )
+
     # Iterate over non-overlapping subsequences, see Definition 3
     for i in range(n_contiguous_windows):
         start = i * m
@@ -210,6 +217,12 @@ def aampdist_snippets(
         )
 
     check_window_size(m, max_size=T.shape[0] // 2)
+
+    if k < 1:
+        raise ValueError(
+            f"The number of snippets, `k = {k}`, must be greater than or "
+            + "equal to 1."
+        )
 
     D = _get_all_aampdist_profiles(
         T,
