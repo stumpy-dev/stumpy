@@ -7,7 +7,7 @@ import math
 import numpy as np
 
 from .aampdist import _aampdist_vect
-from .core import _get_mask_slices, check_window_size
+from .core import _get_mask_slices, check_p, check_window_size
 
 
 def _get_all_aampdist_profiles(
@@ -203,6 +203,8 @@ def aampdist_snippets(
 
     See Table I
     """
+    check_p(p)
+
     if m > T.shape[0] // 2:  # pragma: no cover
         raise ValueError(
             f"The snippet window size of {m} is too large for a time series with "
