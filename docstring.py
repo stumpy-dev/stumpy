@@ -44,7 +44,7 @@ def get_signature_args(fd):
 
 def check_args(doc_args, sig_args, file_name, func_name, class_name=None):
     """
-    Compare docstring arguments and signature argments
+    Compare docstring arguments and signature arguments
     """
     diff_args = sig_args.difference(doc_args)
     if len(diff_args) > 0:

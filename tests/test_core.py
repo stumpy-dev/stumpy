@@ -1775,7 +1775,7 @@ def test_process_isconstant_2d():
     T_subseq_isconstant[-1][i] = True
     T_subseq_isconstant[-1][j] = True
     # Although T_subseq_isconstant[-1, j] should be set to False (since...
-    # the subquence `T[-1, j:j+m]` is not finte), it is intentially set
+    # the subsequence `T[-1, j:j+m]` is not finite), it is intentionally set
     # to True to test the functionality of `process_isconstant` in handling
     # such conflict.
 

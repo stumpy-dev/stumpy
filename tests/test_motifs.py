@@ -12,7 +12,7 @@ from stumpy.motifs import match, motifs
 
 def naive_motifs(T, m, max_motifs, max_matches, T_subseq_isconstant=None):
     # To avoid complexity, this naive function is written
-    # such that each array in the ouput has shape
+    # such that each array in the output has shape
     # (max_motif, max_matches).
 
     # To this end, the following items are considered:

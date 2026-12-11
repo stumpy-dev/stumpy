@@ -4,7 +4,7 @@ MAMBA_NO_LOW_SPEED_LIMIT=0
 conda_env="$(conda info --envs | grep '*' | awk '{print $1}')"
 arch_name="$(uname -m)"
 if [[ $1 == "numba" ]] && [[ $arch_name == "arm64" ]]; then
-    echo "Sorry, cannot install numba release candidate envrionment for ARM64 architecture"
+    echo "Sorry, cannot install numba release candidate environment for ARM64 architecture"
 fi
 install_mode="normal"
 
