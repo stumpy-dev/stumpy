@@ -3573,8 +3573,9 @@ def _find_matches(
                 [np.nanmean(D_copy) - 2.0 * np.nanstd(D_copy), np.nanmin(D_copy)]
             )
 
-    if not isinstance(max_distance, float):
+    if callable(max_distance):
         max_distance = max_distance(D)
+    max_distance = float(max_distance)
 
     if max_matches is None:
         max_matches = np.inf
