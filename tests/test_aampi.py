@@ -1210,6 +1210,19 @@ def test_aampi_self_join_egress_KNN():
                     npt.assert_allclose(cmp_left_I, ref_left_I, atol=1.5e-07)
 
 
+def test_aampi_reuses_precomputed_left_distance():
+    T = np.array([1.0, 2.0, 4.0, 3.0, 1.0, 5.0])
+    m = 3
+    mp = naive.aamp(T, m)
+
+    # The last window's nearest neighbor is to its left. Round its distance
+    # so we can tell whether the stream copied it or calculated it again.
+    mp[-1, 0] = round(mp[-1, 0], 3)
+
+    stream = aampi(T, m, mp=mp)
+    assert stream.left_P_[-1] == mp[-1, 0]
+
+
 def test_aampi_self_join_egress_passing_mp():
     m = 3
 
