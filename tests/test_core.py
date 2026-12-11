@@ -1494,7 +1494,7 @@ def test_shift_insert_at_index():
 
 
 def test_check_P():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="`P` was 2-dimensional"):
         core._check_P(rng.RNG.rand(10).reshape(2, 5))
 
 

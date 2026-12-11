@@ -3501,7 +3501,7 @@ def _check_P(P, threshold=1e-6):
         None
     """
     if P.ndim != 1:
-        raise ValueError("`P` was {P.ndim}-dimensional and must be 1-dimensional")
+        raise ValueError(f"`P` was {P.ndim}-dimensional and must be 1-dimensional")
     if are_distances_too_small(P, threshold=threshold):  # pragma: no cover
         msg = f"A large number of values in `P` are smaller than {threshold}.\n"
         msg += "For a self-join, try setting `ignore_trivial=True`."
