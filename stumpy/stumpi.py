@@ -247,7 +247,7 @@ class stumpi:
 
         # Only re-compute the `i`-th left matrix profile value, `self._left_P[i]`,
         # when `self._left_I[i] != self._I[i, 0]`
-        for i in np.flatnonzero(self._left_I >= 0 & ~mask):
+        for i in np.flatnonzero((self._left_I >= 0) & ~mask):
             j = self._left_I[i]
             QT = np.dot(self._T[i : i + self._m], self._T[j : j + self._m])
             D_square = core._calculate_squared_distance(

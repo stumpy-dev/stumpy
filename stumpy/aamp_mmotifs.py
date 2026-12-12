@@ -2,6 +2,7 @@
 # Copyright 2019 TD Ameritrade. Released under the terms of the 3-Clause BSD license.
 # STUMPY is a trademark of TD Ameritrade IP Company, Inc. All rights reserved.
 
+import numbers
 import warnings
 
 import numpy as np
@@ -45,7 +46,7 @@ def aamp_mmotifs(
         to be considered a motif. This defaults to `1`, which means that a subsequence
         must have at least one similar match in order to be considered a motif.
 
-    max_distance : flaot, default None
+    max_distance : float, default None
         Maximal distance that is allowed between a query subsequence
         (a candidate motif) and all subsequences in T to be considered as a match.
         If None, this defaults to
@@ -160,7 +161,7 @@ def aamp_mmotifs(
             or not np.isfinite(motif_value)
             or motif_idx < 0
             or nn_idx[k] < 0
-            or (isinstance(max_distance, float) and motif_value > max_distance)
+            or (isinstance(max_distance, numbers.Real) and motif_value > max_distance)
         ):  # pragma: no cover
             break
 

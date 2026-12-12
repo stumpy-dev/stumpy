@@ -82,7 +82,7 @@ def _mpdist_vect(
     query_idx : int, default None
         This is the index position along the time series, `T`, where the query
         subsequence, `Q`, is located. `query_idx` should be set to None if `Q`
-        is not a subsequence of `T`. If `Q` is a subsequence of `T`, provding
+        is not a subsequence of `T`. If `Q` is a subsequence of `T`, providing
         this argument is optional. If provided, the precision of computation
         can be slightly improved.
 

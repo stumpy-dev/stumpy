@@ -80,10 +80,10 @@ def _compute_diagonal(
         The (top-k) matrix profile, sorted in ascending order per row
 
     PL : numpy.ndarray
-        The top-1 left marix profile
+        The top-1 left matrix profile
 
     PR : numpy.ndarray
-        The top-1 right marix profile
+        The top-1 right matrix profile
 
     I : numpy.ndarray
         The (top-k) matrix profile indices
@@ -394,6 +394,8 @@ def aamp(T_A, m, T_B=None, ignore_trivial=True, p=2.0, k=1):
 
     Note that we have extended this algorithm for AB-joins as well.
     """
+    core.check_p(p)
+
     if T_B is None:
         T_B = T_A.copy()
         core.check_self_join(ignore_trivial)

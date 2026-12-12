@@ -694,7 +694,7 @@ def subspace(T, m, subseq_idx, nn_idx, k, include=None, discords=False):
     )
 
     if discords:
-        sorted_idx = D[::-1].argsort(axis=0, kind="mergesort")
+        sorted_idx = (-D).argsort(axis=0, kind="mergesort")
     else:
         sorted_idx = D.argsort(axis=0, kind="mergesort")
 
@@ -748,7 +748,7 @@ def maamp_subspace(T, m, subseq_idx, nn_idx, k, include=None, discords=False, p=
     )
 
     if discords:
-        sorted_idx = D[::-1].argsort(axis=0, kind="mergesort")
+        sorted_idx = (-D).argsort(axis=0, kind="mergesort")
     else:
         sorted_idx = D.argsort(axis=0, kind="mergesort")
 
@@ -1676,13 +1676,14 @@ def get_all_aampdist_profiles(
     p=2.0,
 ):
     right_pad = 0
+    n_contiguous_windows = int(T.shape[0] // m)
     if T.shape[0] % m != 0:
         right_pad = int(m * np.ceil(T.shape[0] / m) - T.shape[0])
         pad_width = (0, right_pad)
         T = np.pad(T, pad_width, mode="constant", constant_values=np.nan)
 
     n_padded = T.shape[0]
-    D = np.empty(((n_padded // m) - 1, n_padded - m + 1))
+    D = np.empty((n_contiguous_windows, n_padded - m + 1))
 
     if s is not None:
         s = min(int(s), m)
@@ -1692,7 +1693,7 @@ def get_all_aampdist_profiles(
         s = min(math.ceil(percentage * m), m)
 
     # Iterate over non-overlapping subsequences, see Definition 3
-    for i in range((n_padded // m) - 1):
+    for i in range(n_contiguous_windows):
         start = i * m
         stop = (i + 1) * m
         S_i = T[start:stop]
@@ -1727,17 +1728,13 @@ def aampdist_snippets(
             T, m, percentage, s, mpdist_percentage, mpdist_k, p=p
         )
 
-    pad_width = (0, int(m * np.ceil(T.shape[0] / m) - T.shape[0]))
-    T_padded = np.pad(T, pad_width, mode="constant", constant_values=np.nan)
-    n_padded = T_padded.shape[0]
-
     snippets = np.empty((k, m))
     snippets_indices = np.empty(k, dtype=np.int64)
     snippets_profiles = np.empty((k, D.shape[-1]))
     snippets_fractions = np.empty(k)
     snippets_areas = np.empty(k)
     Q = np.inf
-    indices = np.arange(0, n_padded - m, m)
+    indices = np.arange(0, D.shape[0] * m, m)
     snippets_regimes_list = []
 
     for snippet_idx in range(k):

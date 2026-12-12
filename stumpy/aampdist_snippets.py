@@ -7,7 +7,7 @@ import math
 import numpy as np
 
 from .aampdist import _aampdist_vect
-from .core import _get_mask_slices, check_window_size
+from .core import _get_mask_slices, check_p, check_window_size
 
 
 def _get_all_aampdist_profiles(
@@ -86,13 +86,14 @@ def _get_all_aampdist_profiles(
         )
 
     right_pad = 0
+    n_contiguous_windows = int(T.shape[0] // m)
     if T.shape[0] % m != 0:
         right_pad = int(m * np.ceil(T.shape[0] / m) - T.shape[0])
         pad_width = (0, right_pad)
         T = np.pad(T, pad_width, mode="constant", constant_values=np.nan)
 
     n_padded = T.shape[0]
-    D = np.empty(((n_padded // m) - 1, n_padded - m + 1), dtype=np.float64)
+    D = np.empty((n_contiguous_windows, n_padded - m + 1), dtype=np.float64)
 
     if s is not None:
         s = min(int(s), m)
@@ -101,7 +102,7 @@ def _get_all_aampdist_profiles(
         s = min(math.ceil(percentage * m), m)
 
     # Iterate over non-overlapping subsequences, see Definition 3
-    for i in range((n_padded // m) - 1):
+    for i in range(n_contiguous_windows):
         start = i * m
         stop = (i + 1) * m
         S_i = T[start:stop]
@@ -202,6 +203,8 @@ def aampdist_snippets(
 
     See Table I
     """
+    check_p(p)
+
     if m > T.shape[0] // 2:  # pragma: no cover
         raise ValueError(
             f"The snippet window size of {m} is too large for a time series with "
@@ -220,17 +223,13 @@ def aampdist_snippets(
         p=p,
     )
 
-    pad_width = (0, int(m * np.ceil(T.shape[0] / m) - T.shape[0]))
-    T_padded = np.pad(T, pad_width, mode="constant", constant_values=np.nan)
-    n_padded = T_padded.shape[0]
-
     snippets = np.empty((k, m))
     snippets_indices = np.empty(k, dtype=np.int64)
     snippets_profiles = np.empty((k, D.shape[-1]), dtype=np.float64)
     snippets_fractions = np.empty(k, dtype=np.float64)
     snippets_areas = np.empty(k, dtype=np.float64)
     Q = np.full(D.shape[-1], np.inf, dtype=np.float64)
-    indices = np.arange(0, n_padded - m, m, dtype=np.int64)
+    indices = np.arange(D.shape[0], dtype=np.int64) * m
     snippets_regimes_list = []
 
     for i in range(k):

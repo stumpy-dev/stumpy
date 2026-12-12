@@ -19,8 +19,8 @@ def test_get_all_aampdist_profiles(T, m):
     ref_profiles = naive.get_all_aampdist_profiles(T, m)
     cmp_profiles = _get_all_aampdist_profiles(T, m)
 
-    npt.assert_almost_equal(
-        ref_profiles, cmp_profiles, decimal=config.STUMPY_TEST_PRECISION
+    npt.assert_allclose(
+        cmp_profiles, ref_profiles, atol=1.5 * 10**-config.STUMPY_TEST_PRECISION
     )
 
 
@@ -31,8 +31,8 @@ def test_get_all_aampdist_profiles_s(T, m, s):
     ref_profiles = naive.get_all_aampdist_profiles(T, m, s=s)
     cmp_profiles = _get_all_aampdist_profiles(T, m, s=s)
 
-    npt.assert_almost_equal(
-        ref_profiles, cmp_profiles, decimal=config.STUMPY_TEST_PRECISION
+    npt.assert_allclose(
+        cmp_profiles, ref_profiles, atol=1.5 * 10**-config.STUMPY_TEST_PRECISION
     )
 
 
@@ -87,6 +87,20 @@ def test_aampdist_snippets(T, m, k):
         #     cmp_areas, ref_areas, atol=1.5 * 10**-config.STUMPY_TEST_PRECISION
         # )
         npt.assert_allclose(cmp_regimes, ref_regimes, atol=1.5e-07)
+
+
+def test_aampdist_snippets_len_T_multiple_of_m():
+    # Regression test: when `len(T) % m == 0`, the final non-overlapping
+    # window must be included rather than dropped
+    T = np.array([1.0, 2.0, 3.0, 4.0, 100.0, 200.0, 300.0, 400.0])
+
+    D = _get_all_aampdist_profiles(T, m=4)
+    npt.assert_equal(D.shape[0], 2)
+
+    _, cmp_indices, *_ = aampdist_snippets(T, m=4, k=2)
+    # Both non-overlapping windows (starting at 0 and 4) must be selected;
+    # their ranking order is not asserted
+    npt.assert_array_equal(np.sort(cmp_indices), np.array([0, 4]))
 
 
 @pytest.mark.parametrize("T", test_data)

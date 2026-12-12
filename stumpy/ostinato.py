@@ -374,7 +374,11 @@ def ostinato(Ts, m, normalize=True, p=2.0, Ts_subseq_isconstant=None):
 
     for i, T in enumerate(Ts):
         Ts_copy[i], M_Ts[i], Σ_Ts[i], Ts_subseq_isconstant[i] = core.preprocess(
-            T, m, copy=True, T_subseq_isconstant=Ts_subseq_isconstant[i]
+            T,
+            m,
+            copy=True,
+            T_subseq_isconstant=Ts_subseq_isconstant[i],
+            val=np.nan,
         )
 
     bsf_radius, bsf_Ts_idx, bsf_subseq_idx = _ostinato(
@@ -517,7 +521,11 @@ def ostinatoed(client, Ts, m, normalize=True, p=2.0, Ts_subseq_isconstant=None):
         Ts_subseq_isconstant = [None] * len(Ts)
     for i, T in enumerate(Ts):
         Ts_copy[i], M_Ts[i], Σ_Ts[i], Ts_subseq_isconstant[i] = core.preprocess(
-            T, m, copy=True, T_subseq_isconstant=Ts_subseq_isconstant[i]
+            T,
+            m,
+            copy=True,
+            T_subseq_isconstant=Ts_subseq_isconstant[i],
+            val=np.nan,
         )
 
     bsf_radius, bsf_Ts_idx, bsf_subseq_idx = _ostinato(

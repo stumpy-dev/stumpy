@@ -2,6 +2,7 @@
 # Copyright 2019 TD Ameritrade. Released under the terms of the 3-Clause BSD license.
 # STUMPY is a trademark of TD Ameritrade IP Company, Inc. All rights reserved.
 
+import numbers
 import warnings
 
 import numpy as np
@@ -71,7 +72,9 @@ def _aamp_motifs(
         first match is always the self-match/trivial-match for each motif.
 
     max_motifs : int
-        The maximum number of motifs to return.
+        The maximum number of motifs to return. To consider returning all possible
+        valid motifs, try setting `max_motifs` to the length of your input matrix
+        profile (i.e., ``max_motifs=len(P)``)
 
     atol : float, default 1e-8
         The absolute tolerance parameter. This value will be added to `max_distance`
@@ -85,9 +88,9 @@ def _aamp_motifs(
         self-match/trivial-match for each motif.
 
     motif_indices : numpy.ndarray
-        The indices corresponding to a set of subsequences matches for each motif
+        The indices corresponding to a set of subsequences matches for each motif.
         Note that the first column always corresponds to the index for the
-        self-match/trivial-match for each motif
+        self-match/trivial-match for each motif.
     """
     n = T.shape[1]
     l = P.shape[1]
@@ -109,7 +112,7 @@ def _aamp_motifs(
         # and T), then we can stop the iteration if the matrix profile value of Q is
         # larger than the maximum distance.
         if (
-            isinstance(max_distance, float) and profile_value > max_distance
+            isinstance(max_distance, numbers.Real) and profile_value > max_distance
         ):  # pragma: no cover
             break
 
@@ -118,7 +121,7 @@ def _aamp_motifs(
         query_matches = aamp_match(
             Q,
             T,
-            max_matches=None,
+            max_matches=max_matches,
             max_distance=max_distance,
             atol=atol,
             query_idx=candidate_idx,
