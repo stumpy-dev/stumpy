@@ -14,6 +14,31 @@ k = [1, 2, 3]
 
 
 @pytest.mark.parametrize("T", test_data)
+@pytest.mark.parametrize("k", [0, -1])
+def test_aampdist_snippets_invalid_k(T, k):
+    with pytest.raises(ValueError, match="must be greater than or equal to 1"):
+        aampdist_snippets(T, m=8, k=k)
+
+
+@pytest.mark.parametrize("T", test_data)
+@pytest.mark.parametrize(
+    "kwargs, ref_s",
+    [
+        ({"s": 0}, 1),
+        ({"s": -1}, 1),
+        ({"s": 100}, 8),
+        ({"percentage": 0.0}, 1),
+        ({"percentage": -0.5}, 1),
+    ],
+)
+def test_aampdist_snippets_s_clipped(T, kwargs, ref_s):
+    ref = aampdist_snippets(T, m=8, k=2, s=ref_s)
+    cmp = aampdist_snippets(T, m=8, k=2, **kwargs)
+    npt.assert_array_equal(cmp[1], ref[1])
+    npt.assert_allclose(cmp[2], ref[2])
+
+
+@pytest.mark.parametrize("T", test_data)
 @pytest.mark.parametrize("m", m)
 def test_get_all_aampdist_profiles(T, m):
     ref_profiles = naive.get_all_aampdist_profiles(T, m)
