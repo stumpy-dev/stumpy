@@ -17,7 +17,6 @@ _STUMPY_DEFAULTS = {
     "STUMPY_MAX_P_NORM_DISTANCE": np.finfo(np.float64).max,
     "STUMPY_MAX_DISTANCE": np.sqrt(np.finfo(np.float64).max),
     "STUMPY_EXCL_ZONE_DENOM": 4,
-    "STUMPY_NJIT_SDP_Q_LENGTH": 128,  # 2 ** 7
     "STUMPY_FASTMATH_TRUE": True,
     "STUMPY_FASTMATH_FLAGS": {"nsz", "arcp", "contract", "afn", "reassoc"},
     "STUMPY_FASTMATH_FASTMATH._ADD_ASSOC": True,
