@@ -101,12 +101,7 @@ def _get_all_aampdist_profiles(
         percentage = np.clip(percentage, 0.0, 1.0)
         s = math.ceil(percentage * m)
 
-    if s < 1:
-        raise ValueError(
-            f"The sub-subsequence length, `s = {s}`, must be greater than or "
-            + "equal to 1. Please provide a positive `s` or a `percentage` "
-            + "that is greater than 0.0."
-        )
+    s = max(s, 1)
 
     # Iterate over non-overlapping subsequences, see Definition 3
     for i in range(n_contiguous_windows):
@@ -166,7 +161,9 @@ def aampdist_snippets(
         When `s == m`, then the full length of `S[i]` is used to compute the
         `mpdist_vect`. When `s < m`, then shorter subsequences with length `s` from
         each `S[i]` is used to compute `mpdist_vect`. When `s` is not `None`, then
-        the `percentage` parameter is ignored.
+        the `percentage` parameter is ignored. Finally, `s` is bounded by the
+        (inclusive) integer range of `[1, m]` and all values of `s` that falls
+        outside of this range will be clipped accordingly.
 
     mpdist_percentage : float, default 0.05
         The percentage of distances that will be used to report `mpdist`. The value

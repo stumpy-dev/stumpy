@@ -24,13 +24,25 @@ def test_snippets_invalid_k(T, k):
 
 @pytest.mark.parametrize("T", test_data)
 @pytest.mark.parametrize(
-    "kwargs", [{"s": 0}, {"s": -1}, {"percentage": 0.0}, {"percentage": -0.5}]
+    "kwargs, ref_s",
+    [
+        ({"s": 0}, 1),
+        ({"s": -1}, 1),
+        ({"s": 100}, 8),
+        ({"percentage": 0.0}, 1),
+        ({"percentage": -0.5}, 1),
+    ],
 )
-def test_snippets_invalid_s(T, kwargs):
-    with pytest.raises(ValueError, match="must be greater than or"):
-        snippets(T, m=8, k=2, **kwargs)
-    with pytest.raises(ValueError, match="must be greater than or"):
-        snippets(T, m=8, k=2, normalize=False, **kwargs)
+def test_snippets_s_clipped(T, kwargs, ref_s):
+    ref = snippets(T, m=8, k=2, s=ref_s)
+    cmp = snippets(T, m=8, k=2, **kwargs)
+    npt.assert_array_equal(cmp[1], ref[1])
+    npt.assert_allclose(cmp[2], ref[2])
+
+    ref = snippets(T, m=8, k=2, normalize=False, s=ref_s)
+    cmp = snippets(T, m=8, k=2, normalize=False, **kwargs)
+    npt.assert_array_equal(cmp[1], ref[1])
+    npt.assert_allclose(cmp[2], ref[2])
 
 
 @pytest.mark.parametrize("T", test_data)

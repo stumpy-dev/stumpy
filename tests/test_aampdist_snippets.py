@@ -22,11 +22,20 @@ def test_aampdist_snippets_invalid_k(T, k):
 
 @pytest.mark.parametrize("T", test_data)
 @pytest.mark.parametrize(
-    "kwargs", [{"s": 0}, {"s": -1}, {"percentage": 0.0}, {"percentage": -0.5}]
+    "kwargs, ref_s",
+    [
+        ({"s": 0}, 1),
+        ({"s": -1}, 1),
+        ({"s": 100}, 8),
+        ({"percentage": 0.0}, 1),
+        ({"percentage": -0.5}, 1),
+    ],
 )
-def test_aampdist_snippets_invalid_s(T, kwargs):
-    with pytest.raises(ValueError, match="must be greater than or"):
-        aampdist_snippets(T, m=8, k=2, **kwargs)
+def test_aampdist_snippets_s_clipped(T, kwargs, ref_s):
+    ref = aampdist_snippets(T, m=8, k=2, s=ref_s)
+    cmp = aampdist_snippets(T, m=8, k=2, **kwargs)
+    npt.assert_array_equal(cmp[1], ref[1])
+    npt.assert_allclose(cmp[2], ref[2])
 
 
 @pytest.mark.parametrize("T", test_data)
