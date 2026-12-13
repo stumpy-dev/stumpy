@@ -98,7 +98,7 @@ def _get_all_profiles(
         s = min(int(s), m)
     else:
         percentage = np.clip(percentage, 0.0, 1.0)
-        s = min(math.ceil(percentage * m), m)
+        s = math.ceil(percentage * m)
 
     if s < 1:
         raise ValueError(
