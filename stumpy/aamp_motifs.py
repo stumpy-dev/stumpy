@@ -121,6 +121,7 @@ def _aamp_motifs(
         query_matches = aamp_match(
             Q,
             T,
+            T_subseq_isfinite=T_subseq_isfinite,
             max_matches=max_matches,
             max_distance=max_distance,
             atol=atol,
