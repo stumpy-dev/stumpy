@@ -406,6 +406,9 @@ def _sliding_dot_product(Q, T):
     """
     m = len(Q)
     n = len(T)
-    sdf_func = choose_sdp_func(m, n)
+    sdp_func = config.STUMPY_SDP_FUNC_LOOKUP.get((m, n), None)
+    if sdp_func is None:
+        # choose default
+        sdf_func = choose_sdp_func(m, n)
 
     return sdf_func(Q, T)
