@@ -4,7 +4,7 @@ import numpy as np
 import numpy.testing as npt
 import pytest
 
-from stumpy import core, rng, stump
+from stumpy import aamp, core, rng
 from stumpy.aamp_motifs import aamp_match, aamp_motifs
 
 test_data = [
@@ -399,6 +399,6 @@ def test_aamp_motifs_max_distance_numeric_types(max_distance):
 def test_aamp_motifs_excludes_nonfinite_match():
     T = np.array([0.0, 1.0, 2.0, 10.0, 0.0, 1.0, 2.0, 10.0, np.nan, 1.0, 2.0])
     m = 3
-    P = stump(T, m, normalize=False)[:, 0]
+    P = aamp(T, m)[:, 0]
     _, indices = aamp_motifs(T, P, max_distance=0.0, cutoff=np.inf)
     npt.assert_array_equal(indices, [[0, 4]])

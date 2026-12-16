@@ -4,7 +4,7 @@ import numpy as np
 import numpy.testing as npt
 import pytest
 
-from stumpy import config, mstump, rng
+from stumpy import config, maamp, rng
 from stumpy.aamp_mmotifs import aamp_mmotifs
 
 test_data = [
@@ -263,7 +263,7 @@ def test_aamp_mmotifs_uses_selected_dimension_mask():
             [5.0, 6.0, 7.0, 50.0, 5.0, 6.0, 7.0, 50.0, 5.0, 6.0, 7.0],
         ]
     )
-    P, I = mstump(T, 3, normalize=False)
+    P, I = maamp(T, 3)
     _, indices, _, _ = aamp_mmotifs(
         T, P, I, k=0, include=[1], cutoffs=np.inf, max_distance=0.0
     )
