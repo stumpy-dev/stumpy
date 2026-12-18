@@ -361,32 +361,6 @@ if PYFFTW_IS_AVAILABLE:  # pragma: no cover
     )
 
 
-def choose_sdp_func(m, n):
-    """
-    Choose a potentially-performant sliding_dot_product
-    function for a query with length `m` and a time series
-    of length `n`
-
-    Parameters
-    ----------
-    m : int
-        The length of query (Q)
-
-    n : int
-        The length of time series (T), where n > m
-
-    Returns
-    -------
-    out : callable
-        A callable object that accepts Q and T as inputs, and
-        returns their sliding_dot_product
-    """
-    if m == n:
-        return lambda Q, T: np.array([np.dot(Q, T)])
-
-    return _convolve_sliding_dot_product
-
-
 def _sliding_dot_product(Q, T):
     """
     Compute the sliding dot product between ``Q`` and ``T``
@@ -406,9 +380,7 @@ def _sliding_dot_product(Q, T):
     """
     m = len(Q)
     n = len(T)
-    sdp_func = config.STUMPY_SDP_FUNC_LOOKUP.get((m, n), None)
-    if sdp_func is None:
-        # choose default
-        sdf_func = choose_sdp_func(m, n)
+    if m == n:
+        return np.array([np.dot(Q, T)])
 
-    return sdf_func(Q, T)
+    return _convolve_sliding_dot_product(Q, T)

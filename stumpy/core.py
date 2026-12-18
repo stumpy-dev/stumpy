@@ -669,24 +669,84 @@ def check_p(p):
         )
 
 
-def sliding_dot_product(Q, T):
+def make_sliding_dot_product(sdp_lookup_path=None, sdp_default_fallback=None):
     """
-    Compute the sliding dot product between ``Q`` and ``T``
+    A closure to compute the sliding dot product
+
+    This closure returns a callable object that computes the sliding dot product
+    between a query array, ``Q``, and a time series, ``T``.
 
     Parameters
     ----------
-    Q : numpy.ndarray
-        Query array or subsequence.
+    sdp_lookup_path : string, default None
+        A path to numpy 2D array where the value in first column
+        is in the format of "len(Q)_len(T)", and the value in the
+        second column reoresents the name of sdp function that should
+        be called. Any (len(Q), len(T)) pair that is not covered,
+        will use `sdp_default_fallback`. When None (default), an
+        empty array is considered.
 
-    T : numpy.ndarray
-        Time series or sequence.
+    sdp_default_fallback : Callable, default None
+        A callable object that accepts two 1D arrays, Q and T,
+        and return their sliding product. For a given Q and T,
+        this is called unless the len(Q)_len(T) exists in the
+        2D array in sdp_lookup_path
 
     Returns
     -------
-    out : numpy.ndarray
-        Sliding dot product between ``Q`` and ``T``.
+    sliding_dot_product : callable
+        A callable object that computes the sliding dot product between ``Q``
+        and ``T``
     """
-    return sdp._sliding_dot_product(Q, T)
+    sdp_lookup = {}
+    if sdp_lookup_path is not None:
+        sdp_lookup_data = np.load(sdp_lookup_path, allow_pickle=True)
+        if len(sdp_lookup_data.shape) != 2:  # pragma nocover
+            msg = (
+                f"The numpy array in sdp_lookup_path '{sdp_lookup_path}' "
+                + "is not 2D array"
+            )
+            raise ValueError(msg)
+
+        for i in range(sdp_lookup_data.shape[0]):
+            m_n = sdp_lookup_data[i, 0]
+            key = tuple(int(x) for x in m_n.split("_"))
+            value = sdp_lookup_data[i, 1]
+            sdp_lookup[key] = value
+
+    if sdp_default_fallback is None:
+        sdp_default_fallback = sdp._sliding_dot_product
+
+    def sliding_dot_product(Q, T):
+        """
+        Compute the sliding dot product between ``Q`` and ``T``
+
+        Parameters
+        ----------
+        Q : numpy.ndarray
+            Query array or subsequence
+
+        T : numpy.ndarray
+            Time series or sequence
+
+        Returns
+        -------
+        out : numpy.ndarray
+            Sliding dot product between ``Q`` and ``T``
+        """
+        m = len(Q)
+        n = len(T)
+
+        sdf_fun_name = sdp_lookup.get((m, n), None)
+        if sdf_fun_name is None:
+            return sdp_default_fallback(Q, T)
+
+        return getattr(sdp, sdf_fun_name)(Q, T)  # pragma nocover
+
+    return sliding_dot_product
+
+
+sliding_dot_product = make_sliding_dot_product()
 
 
 @njit(
