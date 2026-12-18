@@ -741,7 +741,7 @@ def make_sliding_dot_product(sdp_lookup_path=None, sdp_default_fallback=None):
         if sdf_fun_name is None:
             return sdp_default_fallback(Q, T)
 
-        return getattr(sdp, sdf_fun_name)(Q, T)  # pragma nocover
+        return getattr(sdp, sdf_fun_name)(Q, T)
 
     return sliding_dot_product
 
