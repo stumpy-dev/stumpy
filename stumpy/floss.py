@@ -642,7 +642,7 @@ class floss:
         excl_zone = int(np.ceil(self._m / config.STUMPY_EXCL_ZONE_DENOM))
         # Note that the start of the exclusion zone is relative to
         # the unchanging length of the matrix profile index
-        zone_start = max(0, self._k - excl_zone)
+        zone_start = max(0, self._k - 1 - excl_zone)
 
         # Egress
         # Remove the first element in the matrix profile index
