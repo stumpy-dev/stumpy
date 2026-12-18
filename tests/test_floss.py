@@ -170,7 +170,7 @@ def test_floss():
     stream = floss(cmp_mp, old_data, m, L, excl_factor, custom_iac=custom_iac)
     last_idx = n - m + 1
     excl_zone = int(np.ceil(m / 4))
-    zone_start = max(0, k - excl_zone)
+    zone_start = max(0, k - 1 - excl_zone)
     for i, ref_T in enumerate(rolling_Ts):
         mp[:, 1] = -1
         mp[:, 2] = -1
@@ -245,7 +245,7 @@ def test_aamp_floss():
         )
         last_idx = n - m + 1
         excl_zone = int(np.ceil(m / 4))
-        zone_start = max(0, k - excl_zone)
+        zone_start = max(0, k - 1 - excl_zone)
         for i, ref_T in enumerate(rolling_Ts):
             mp[:, 1] = -1
             mp[:, 2] = -1
@@ -315,7 +315,7 @@ def test_floss_inf_nan(substitute, substitution_locations):
         stream = floss(cmp_mp, old_data, m, L, excl_factor, custom_iac=custom_iac)
         last_idx = n - m + 1
         excl_zone = int(np.ceil(m / 4))
-        zone_start = max(0, k - excl_zone)
+        zone_start = max(0, k - 1 - excl_zone)
         for i, ref_T in enumerate(rolling_Ts):
             mp[:, 1] = -1
             mp[:, 2] = -1
@@ -393,7 +393,7 @@ def test_aamp_floss_inf_nan(substitute, substitution_locations):
         )
         last_idx = n - m + 1
         excl_zone = int(np.ceil(m / 4))
-        zone_start = max(0, k - excl_zone)
+        zone_start = max(0, k - 1 - excl_zone)
         for i, ref_T in enumerate(rolling_Ts):
             mp[:, 1] = -1
             mp[:, 2] = -1
@@ -479,7 +479,7 @@ def test_floss_with_isconstant():
     )
     last_idx = n - m + 1
     excl_zone = int(np.ceil(m / 4))
-    zone_start = max(0, k - excl_zone)
+    zone_start = max(0, k - 1 - excl_zone)
     for i, ref_T in enumerate(rolling_Ts):
         mp[:, 1] = -1
         mp[:, 2] = -1
@@ -534,3 +534,24 @@ def test_floss_with_isconstant():
             cmp_I.astype(np.float64), ref_I.astype(np.float64), atol=1.5e-07
         )
         npt.assert_allclose(cmp_T, ref_T, atol=1.5e-07)
+
+
+def test_floss_excl_zone():
+    # After each update, the streaming right matrix profile must match the right
+    # matrix profile of the current window, which excludes trivial matches
+    data = rng.RNG.uniform(-1000, 1000, [64])
+    m = 5
+    n = 30
+    old_data = data[:n]
+
+    mp = stump(old_data, m)
+    stream = floss(mp, old_data, m, L=5, excl_factor=1)
+    for i, t in enumerate(data[n:]):
+        stream.update(t)
+        ref_mp = naive_right_mp(stream.T_, m)
+        ref_P = ref_mp[:, 0].astype(np.float64)
+        ref_I = ref_mp[:, 3].astype(np.int64) + i + 1
+        ref_I[ref_P == np.inf] = -1
+
+        npt.assert_allclose(stream.P_, ref_P, atol=1.5e-07)
+        npt.assert_equal(stream.I_, ref_I)
