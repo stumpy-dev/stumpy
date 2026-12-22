@@ -143,6 +143,25 @@ def test_input_not_overwritten():
 
 @pytest.mark.filterwarnings("ignore", category=NumbaPerformanceWarning)
 @patch("stumpy.config.STUMPY_THREADS_PER_BLOCK", TEST_THREADS_PER_BLOCK)
+def test_isconstant_not_overwritten_gpu_ostinato():
+    # This test ensures that the `Ts_subseq_isconstant` list that is passed to
+    # `gpu_ostinato` is not overwritten
+    m = 8
+    Ts = [rng.RNG.rand(n) for n in [64, 128, 256]]
+    isconstant_custom_func = functools.partial(
+        naive.isconstant_func_stddev_threshold, quantile_threshold=0.05
+    )
+    ref_Ts_subseq_isconstant = [None, isconstant_custom_func, isconstant_custom_func]
+    cmp_Ts_subseq_isconstant = ref_Ts_subseq_isconstant.copy()
+
+    gpu_ostinato(Ts, m, Ts_subseq_isconstant=cmp_Ts_subseq_isconstant)
+
+    for ref, cmp in zip(ref_Ts_subseq_isconstant, cmp_Ts_subseq_isconstant):
+        assert cmp is ref
+
+
+@pytest.mark.filterwarnings("ignore", category=NumbaPerformanceWarning)
+@patch("stumpy.config.STUMPY_THREADS_PER_BLOCK", TEST_THREADS_PER_BLOCK)
 def test_extract_several_consensus():
     # This test is to further ensure that the function `gpu_ostinato`
     # does not tamper with the original data.

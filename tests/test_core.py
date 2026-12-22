@@ -1789,6 +1789,23 @@ def test_process_isconstant_2d():
     npt.assert_allclose(cmp_T_subseq_isconstant, ref_T_subseq_isconstant, atol=1.5e-07)
 
 
+def test_process_isconstant_input_not_overwritten():
+    # This test ensures that the `T_subseq_isconstant` array that is passed to
+    # `process_isconstant` is not overwritten when a subsequence is not finite
+    n = 64
+    m = 8
+
+    T = rng.RNG.rand(n)
+    T[n // 2] = np.nan
+
+    ref_T_subseq_isconstant = np.ones(n - m + 1, dtype=bool)
+    cmp_T_subseq_isconstant = ref_T_subseq_isconstant.copy()
+
+    core.process_isconstant(T, m, cmp_T_subseq_isconstant)
+
+    npt.assert_array_equal(cmp_T_subseq_isconstant, ref_T_subseq_isconstant)
+
+
 def test_process_isconstant_1d_default():
     # test the default value of `T_subseq_isconstant` in `process_isconstant`
     n = 64
