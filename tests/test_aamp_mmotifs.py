@@ -268,3 +268,51 @@ def test_aamp_mmotifs_uses_selected_dimension_mask():
         T, P, I, k=0, include=[1], cutoffs=np.inf, max_distance=0.0
     )
     npt.assert_array_equal(indices, [[0, 4, 8]])
+
+
+@pytest.mark.parametrize("substitution", [np.nan, np.inf])
+def test_aamp_mmotifs_mdl_nan_inf(substitution):
+    # A motif is planted in the first three dimensions. The last dimension is noise.
+    m = 8
+    excl_zone = int(np.ceil(m / config.STUMPY_EXCL_ZONE_DENOM))
+
+    state = mersenne.seed_to_state(0)
+    with rng.fix_state(state):
+        T = rng.RNG.uniform(1000.0, 1001.0, size=[4, 80])
+        T[:3, 45 : 45 + m] = T[:3, 10 : 10 + m] + rng.RNG.uniform(0, 0.02, size=[3, m])
+    T[3, 75] = substitution  # Not a part of the motif
+
+    P, I = naive.maamp(T, m, excl_zone)
+    motif_idx = np.argmin(P, axis=1)
+    nn_idx = I[np.arange(I.shape[0]), motif_idx]
+    ref_mdls, ref_subspaces = naive.maamp_mdl(T, m, motif_idx, nn_idx)
+    ref_subspace = ref_subspaces[np.argmin(ref_mdls)]
+    npt.assert_array_equal(np.sort(ref_subspace), [0, 1, 2])
+
+    _, _, cmp_subspaces, cmp_mdls = aamp_mmotifs(
+        T, P, I, cutoffs=np.inf, max_distance=np.inf
+    )
+
+    npt.assert_array_equal(cmp_subspaces[0], ref_subspace)
+    npt.assert_allclose(cmp_mdls[0], ref_mdls)
+
+
+@pytest.mark.parametrize("p, ref_subspace", [(1.0, [0]), (2.0, [1])])
+def test_aamp_mmotifs_mdl_p(p, ref_subspace):
+    m = 8
+    excl_zone = int(np.ceil(m / config.STUMPY_EXCL_ZONE_DENOM))
+
+    state = mersenne.seed_to_state(0)
+    with rng.fix_state(state):
+        T = rng.RNG.uniform(0.0, 255.0, size=[2, 80]).round()
+    T[:, 0] = [0.0, 255.0]
+    T[:, 45 : 45 + m] = T[:, 10 : 10 + m]
+    T[0, 45] += 4.0  # The distance is 4.0 when `p=1.0` and 4.0 when `p=2.0`
+    T[1, 45 : 45 + m] += 1.0  # The distance is 8.0 when `p=1.0` and 2.8 when `p=2.0`
+
+    P, I = naive.maamp(T, m, excl_zone, p=p)
+    _, _, cmp_subspaces, _ = aamp_mmotifs(
+        T, P, I, k=0, cutoffs=np.inf, max_distance=np.inf, p=p
+    )
+
+    npt.assert_array_equal(cmp_subspaces[0], ref_subspace)
