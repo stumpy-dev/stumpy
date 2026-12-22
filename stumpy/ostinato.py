@@ -371,6 +371,9 @@ def ostinato(Ts, m, normalize=True, p=2.0, Ts_subseq_isconstant=None):
     Σ_Ts = [None] * len(Ts)
     if Ts_subseq_isconstant is None:
         Ts_subseq_isconstant = [None] * len(Ts)
+    else:
+        # Copy the list so that the user's input is not overwritten below
+        Ts_subseq_isconstant = list(Ts_subseq_isconstant)
 
     for i, T in enumerate(Ts):
         Ts_copy[i], M_Ts[i], Σ_Ts[i], Ts_subseq_isconstant[i] = core.preprocess(
@@ -519,6 +522,9 @@ def ostinatoed(client, Ts, m, normalize=True, p=2.0, Ts_subseq_isconstant=None):
 
     if Ts_subseq_isconstant is None:
         Ts_subseq_isconstant = [None] * len(Ts)
+    else:
+        # Copy the list so that the user's input is not overwritten below
+        Ts_subseq_isconstant = list(Ts_subseq_isconstant)
     for i, T in enumerate(Ts):
         Ts_copy[i], M_Ts[i], Σ_Ts[i], Ts_subseq_isconstant[i] = core.preprocess(
             T,
