@@ -117,6 +117,9 @@ def aamp_mmotifs(
         warnings.warn(msg)
         max_motifs = 1
 
+    # `maamp_mdl` ignores non-finite values when it determines the range of `T` and so
+    # it needs a copy of `T` where `np.nan`/`np.inf` have not been replaced with zeros
+    T_mdl = T
     T, T_subseq_isfinite = core.preprocess_non_normalized(T, m)
     P = P.copy()
 
@@ -147,7 +150,7 @@ def aamp_mmotifs(
     nn_idx = I[np.arange(len(candidate_idx)), candidate_idx]
 
     while len(motif_distances) < max_motifs:
-        mdls, subspaces = maamp_mdl(T, m, candidate_idx, nn_idx, include)
+        mdls, subspaces = maamp_mdl(T_mdl, m, candidate_idx, nn_idx, include, p=p)
         if k is None:
             k = np.argmin(mdls)
             reset_k = True
