@@ -332,7 +332,8 @@ def _make_pyfftw_sliding_dot_product(init_len=2**20, real_dtype="float64"):
         np.multiply(rfft_T, rfft_Q, out=irfft_obj.input_array)
         irfft_obj.execute()
 
-        return irfft_obj.output_array[m - 1 : n]  # valid portion
+        # Return a copy since the output array is reused by subsequent calls
+        return irfft_obj.output_array[m - 1 : n].copy()  # valid portion
 
     def update_init_len(init_len):  # pragma: no cover
         """
