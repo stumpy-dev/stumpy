@@ -1,9 +1,10 @@
+import mersenne
 import naive
 import numpy as np
 import numpy.testing as npt
 import pytest
 
-from stumpy import config
+from stumpy import config, core, rng
 from stumpy.mmotifs import mmotifs
 
 test_data = [
@@ -242,3 +243,33 @@ def test_mmotifs_max_distance_numeric_types(T, max_distance):
 
     npt.assert_allclose(cmp[0], ref[0], atol=1.5e-07)
     npt.assert_allclose(cmp[1], ref[1], atol=1.5e-07)
+
+
+def test_mmotifs_mdl_with_isconstant():
+    # A motif is planted in the first three dimensions, where the third dimension is
+    # nearly flat and is only constant according to the custom `isconstant` function.
+    # The last dimension is noise.
+    m = 8
+    excl_zone = int(np.ceil(m / config.STUMPY_EXCL_ZONE_DENOM))
+
+    def isconstant_func(a, w):
+        return np.ptp(core.rolling_window(a, w), axis=-1) < 0.01
+
+    state = mersenne.seed_to_state(0)
+    with rng.fix_state(state):
+        T = rng.RNG.uniform(size=[4, 80])
+        T[:2, 45 : 45 + m] = T[:2, 10 : 10 + m] + rng.RNG.uniform(0, 0.01, size=[2, m])
+        for start in [10, 45]:
+            T[2, start : start + m] = rng.RNG.uniform(0.5, 0.501, size=m)
+
+    P, I = naive.mstump(T, m, excl_zone, T_subseq_isconstant=isconstant_func)
+    _, _, cmp_subspaces, _ = mmotifs(
+        T,
+        P,
+        I,
+        cutoffs=np.inf,
+        max_distance=np.inf,
+        T_subseq_isconstant=isconstant_func,
+    )
+
+    npt.assert_array_equal(np.sort(cmp_subspaces[0]), [0, 1, 2])
