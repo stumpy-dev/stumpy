@@ -871,44 +871,6 @@ def rolling_nanstd(a, w, welford=False):
         )
 
 
-def _rolling_nan_extrema_1d(a, w, filter_func, fill_value):
-    """
-    Compute a rolling minimum or maximum while ignoring NaNs.
-
-    Parameters
-    ----------
-    a : numpy.ndarray
-        The one-dimensional input array
-
-    w : int or None
-        The window size. If None, use the entire array.
-
-    filter_func : callable
-        Either `minimum_filter1d` or `maximum_filter1d`
-
-    fill_value : float
-        Positive infinity for the minimum or negative infinity for the maximum
-
-    Returns
-    -------
-    output : numpy.ndarray
-        Rolling extrema with NaN for windows containing only NaNs
-    """
-    if w is None:
-        w = a.shape[0]
-
-    is_nan = np.isnan(a)
-    if is_nan.any():
-        output = filter_func(np.where(is_nan, fill_value, a), size=w)
-        # A genuine infinity is a valid extremum, so check the original NaN mask.
-        output[minimum_filter1d(is_nan, size=w)] = np.nan
-    else:
-        output = filter_func(a, size=w)
-
-    start = w // 2
-    return output[start : start + a.shape[0] - w + 1]
-
-
 def _rolling_nanmin_1d(a, w=None):
     """
     Compute the rolling min for 1-D while ignoring NaNs.
@@ -930,7 +892,21 @@ def _rolling_nanmin_1d(a, w=None):
     output : numpy.ndarray
         Rolling window nanmin.
     """
-    return _rolling_nan_extrema_1d(a, w, minimum_filter1d, np.inf)
+    if w is None:
+        w = a.shape[0]
+
+    half_window_size = int(math.ceil((w - 1) / 2))
+    window_slice = slice(half_window_size, half_window_size + a.shape[0] - w + 1)
+
+    a_isnan = np.isnan(a)
+    if not np.any(a_isnan):
+        return minimum_filter1d(a, size=w)[window_slice]
+
+    out = minimum_filter1d(np.where(a_isnan, np.inf, a), size=w)[window_slice]
+    # Use the original mask to distinguish all-NaN windows from valid infinities.
+    out[minimum_filter1d(a_isnan, size=w)[window_slice]] = np.nan
+
+    return out
 
 
 def _rolling_nanmax_1d(a, w=None):
@@ -954,7 +930,21 @@ def _rolling_nanmax_1d(a, w=None):
     output : numpy.ndarray
         Rolling window nanmax.
     """
-    return _rolling_nan_extrema_1d(a, w, maximum_filter1d, -np.inf)
+    if w is None:
+        w = a.shape[0]
+
+    half_window_size = int(math.ceil((w - 1) / 2))
+    window_slice = slice(half_window_size, half_window_size + a.shape[0] - w + 1)
+
+    a_isnan = np.isnan(a)
+    if not np.any(a_isnan):
+        return maximum_filter1d(a, size=w)[window_slice]
+
+    out = maximum_filter1d(np.where(a_isnan, -np.inf, a), size=w)[window_slice]
+    # Use the original mask to distinguish all-NaN windows from valid infinities.
+    out[minimum_filter1d(a_isnan, size=w)[window_slice]] = np.nan
+
+    return out
 
 
 def rolling_nanmin(a, w):
