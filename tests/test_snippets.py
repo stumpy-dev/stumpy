@@ -15,6 +15,18 @@ m = [8, 9, 10]
 k = [1, 2, 3]
 
 
+@pytest.mark.filterwarnings("ignore:All-NaN slice encountered")
+def test_snippets_nan_inf_without_normalization():
+    with rng.fix_seed(0):
+        T = rng.RNG.normal(size=40)
+
+    T[10] = np.inf
+    ref_areas = snippets(T, m=8, k=2, s=4, normalize=False)[4]
+    T[10] = np.nan
+    cmp_areas = snippets(T, m=8, k=2, s=4, normalize=False)[4]
+    npt.assert_allclose(cmp_areas, ref_areas, atol=1.5e-07)
+
+
 @pytest.mark.parametrize("T", test_data)
 @pytest.mark.parametrize("k", [0, -1])
 def test_snippets_invalid_k(T, k):
