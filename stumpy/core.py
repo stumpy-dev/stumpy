@@ -896,9 +896,18 @@ def _rolling_nanmin_1d(a, w=None):
         w = a.shape[0]
 
     half_window_size = int(math.ceil((w - 1) / 2))
-    return minimum_filter1d(a, size=w)[
-        half_window_size : half_window_size + a.shape[0] - w + 1
-    ]
+    window_slice = slice(half_window_size, half_window_size + a.shape[0] - w + 1)
+
+    a_isnan = np.isnan(a)
+    if not np.any(a_isnan):
+        return minimum_filter1d(a, size=w)[window_slice]
+
+    # `minimum_filter1d` does not ignore NaNs and so they are replaced with `np.inf`
+    out = minimum_filter1d(np.where(a_isnan, np.inf, a), size=w)[window_slice]
+    # The rolling min is only NaN when all of the values in the window are NaN
+    out[minimum_filter1d(a_isnan, size=w)[window_slice]] = np.nan
+
+    return out
 
 
 def _rolling_nanmax_1d(a, w=None):
@@ -926,9 +935,18 @@ def _rolling_nanmax_1d(a, w=None):
         w = a.shape[0]
 
     half_window_size = int(math.ceil((w - 1) / 2))
-    return maximum_filter1d(a, size=w)[
-        half_window_size : half_window_size + a.shape[0] - w + 1
-    ]
+    window_slice = slice(half_window_size, half_window_size + a.shape[0] - w + 1)
+
+    a_isnan = np.isnan(a)
+    if not np.any(a_isnan):
+        return maximum_filter1d(a, size=w)[window_slice]
+
+    # `maximum_filter1d` does not ignore NaNs and so they are replaced with `-np.inf`
+    out = maximum_filter1d(np.where(a_isnan, -np.inf, a), size=w)[window_slice]
+    # The rolling max is only NaN when all of the values in the window are NaN
+    out[minimum_filter1d(a_isnan, size=w)[window_slice]] = np.nan
+
+    return out
 
 
 def rolling_nanmin(a, w):

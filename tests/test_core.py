@@ -1,6 +1,7 @@
 import functools
 import math
 import os
+import warnings
 from unittest.mock import patch
 
 import mersenne
@@ -328,6 +329,21 @@ def test_rolling_nanmin():
         npt.assert_allclose(cmp_min, ref_min, atol=1.5e-07)
 
 
+def test_rolling_nanmin_with_nan():
+    T = rng.RNG.rand(3, 64)
+    T[0, [0, 5, 7, 63]] = np.nan
+    T[1, 20:40] = np.nan  # Some windows only contain NaNs
+    T[2, 10] = np.nan
+    T[2, 12] = np.inf
+    T[2, 30] = -np.inf
+    for m in range(1, 12):
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message="All-NaN slice encountered")
+            ref_min = np.nanmin(core.rolling_window(T, m), axis=2)
+        cmp_min = core.rolling_nanmin(T, m)
+        npt.assert_allclose(cmp_min, ref_min, atol=1.5e-07)
+
+
 def test_rolling_nanmax_1d():
     T = rng.RNG.rand(64)
     for m in range(1, 12):
@@ -348,6 +364,21 @@ def test_rolling_nanmax():
         npt.assert_allclose(cmp_max, ref_max, atol=1.5e-07)
 
         ref_max = np.nanmax(core.rolling_window(T, m), axis=1)
+        cmp_max = core.rolling_nanmax(T, m)
+        npt.assert_allclose(cmp_max, ref_max, atol=1.5e-07)
+
+
+def test_rolling_nanmax_with_nan():
+    T = rng.RNG.rand(3, 64)
+    T[0, [0, 5, 7, 63]] = np.nan
+    T[1, 20:40] = np.nan  # Some windows only contain NaNs
+    T[2, 10] = np.nan
+    T[2, 12] = np.inf
+    T[2, 30] = -np.inf
+    for m in range(1, 12):
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message="All-NaN slice encountered")
+            ref_max = np.nanmax(core.rolling_window(T, m), axis=2)
         cmp_max = core.rolling_nanmax(T, m)
         npt.assert_allclose(cmp_max, ref_max, atol=1.5e-07)
 
