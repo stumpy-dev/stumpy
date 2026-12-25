@@ -58,7 +58,9 @@ def _across_series_nearest_neighbors(
     nns_subseq_idx = np.zeros(k, dtype=np.int64)
 
     for i in range(k):
-        QT = core.sliding_dot_product(Ts[Ts_idx][subseq_idx : subseq_idx + m], Ts[i])
+        # A single `np.nan` contaminates an entire FFT-based sliding dot product.
+        # Non-finite subsequences are already accounted for by `M_Ts` being `np.inf`.
+        QT = core.sliding_dot_product(Q, np.where(np.isfinite(Ts[i]), Ts[i], 0.0))
         distance_profile = core._mass(
             Q,
             Ts[i],
@@ -229,6 +231,10 @@ def _ostinato(
         mp_func, client=client, device_id=device_id
     )
 
+    # A single `np.nan` contaminates an entire FFT-based sliding dot product.
+    # Non-finite subsequences are already accounted for by `M_Ts` being `np.inf`.
+    finite_Ts = [np.where(np.isfinite(T), T, 0.0) for T in Ts]
+
     k = len(Ts)
     for j in range(k):
         if j < (k - 1):
@@ -251,7 +257,7 @@ def _ostinato(
                 break
             for i in range(k):
                 if i != j and i != h:
-                    QT = core.sliding_dot_product(Ts[j][q : q + m], Ts[i])
+                    QT = core.sliding_dot_product(Ts[j][q : q + m], finite_Ts[i])
                     radius = np.max(
                         (
                             radius,
