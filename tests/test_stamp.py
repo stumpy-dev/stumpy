@@ -327,3 +327,37 @@ def test_stamp_self_join_with_isconstant(T_A, T_B):
     npt.assert_allclose(
         cmp_mp.astype(np.float64), ref_mp[:, :2].astype(np.float64), atol=1.5e-07
     )
+
+
+@pytest.mark.parametrize("substitute", substitution_values)
+def test_stamp_isconstant_isfinite_conflict(substitute):
+    T_A = np.array([1.0, 2.0, substitute, 4.0, 4.0, 4.0], dtype=np.float64)
+    T_B = np.array([584, -11, 23, 79, 1001, 0, -19], dtype=np.float64)
+    m = 3
+
+    T_A_subseq_isconstant = np.zeros(T_A.shape[0] - m + 1, dtype=bool)
+    T_A_subseq_isconstant[0] = True
+    T_A_subseq_isconstant[3] = True
+
+    ref_mp = naive.stump(
+        T_A,
+        m,
+        T_B=T_B,
+        row_wise=True,
+        T_A_subseq_isconstant=T_A_subseq_isconstant,
+    )
+    with pytest.warns(UserWarning):
+        cmp_mp = stamp(
+            T_A,
+            T_B,
+            m,
+            T_A_subseq_isconstant=T_A_subseq_isconstant,
+        )
+
+    assert not T_A_subseq_isconstant[0]
+    assert T_A_subseq_isconstant[3]
+    naive.replace_inf(ref_mp)
+    naive.replace_inf(cmp_mp)
+    npt.assert_allclose(
+        cmp_mp.astype(np.float64), ref_mp[:, :2].astype(np.float64), atol=1.5e-07
+    )

@@ -194,7 +194,7 @@ def stamp(
     the closest subsequence in T_B. Thus, the array returned will have length
     T_A.shape[0]-m+1
     """
-    T_A_subseq_isconstant = core.rolling_isconstant(T_A, m, T_A_subseq_isconstant)
+    T_A_subseq_isconstant = core.process_isconstant(T_A, m, T_A_subseq_isconstant)
     T_B, M_T, Σ_T, T_B_subseq_isconstant = core.preprocess(
         T_B, m, T_subseq_isconstant=T_B_subseq_isconstant
     )
