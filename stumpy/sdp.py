@@ -379,4 +379,9 @@ def _sliding_dot_product(Q, T):
     out : numpy.ndarray
         Sliding dot product between ``Q`` and ``T``
     """
+    m = len(Q)
+    n = len(T)
+    if m == n:
+        return np.array([np.dot(Q, T)])
+
     return _convolve_sliding_dot_product(Q, T)

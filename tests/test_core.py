@@ -217,6 +217,43 @@ def test_z_norm_inf():
 
 
 @pytest.mark.parametrize("Q, T", test_data)
+def test_make_sliding_dot_product_lookup(Q, T, tmp_path):
+    # ref
+    ref_mp = naive.rolling_window_dot_product(Q, T)
+
+    # cmp
+    sdp_lookup = np.array(
+        [
+            [f"{len(Q)}_{len(T)}", "_convolve_sliding_dot_product"],
+        ],
+        dtype="object",
+    )
+
+    sdp_lookup_path = tmp_path / "sdp_lookup.npy"
+    np.save(sdp_lookup_path, sdp_lookup)
+    sdp_func = core.make_sliding_dot_product(sdp_lookup_path)
+    cmp_mp = sdp_func(Q, T)
+
+    npt.assert_allclose(cmp_mp, ref_mp, atol=1.5e-07)
+
+
+@pytest.mark.parametrize("Q, T", test_data)
+def test_make_sliding_dot_product_fallback(Q, T):
+    # purposefully provides a wrong logic and see
+    # if the code applies it
+    # ref
+    ref_mp = Q + T[: len(Q)]  # wrong logic
+
+    # cmp
+    def sdp_default_fallback(Q, T):
+        return Q + T[: len(Q)]
+
+    sdp_func = core.make_sliding_dot_product(sdp_default_fallback=sdp_default_fallback)
+    cmp_mp = sdp_func(Q, T)
+    npt.assert_allclose(cmp_mp, ref_mp, atol=1.5e-07)
+
+
+@pytest.mark.parametrize("Q, T", test_data)
 def test_sliding_dot_product(Q, T):
     ref_mp = naive.rolling_window_dot_product(Q, T)
     cmp_mp = core.sliding_dot_product(Q, T)
