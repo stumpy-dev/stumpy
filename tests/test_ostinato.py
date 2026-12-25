@@ -1,4 +1,5 @@
 import functools
+from unittest.mock import patch
 
 import mersenne
 import naive
@@ -8,7 +9,7 @@ import pytest
 import tornado.ioloop
 from dask.distributed import Client, LocalCluster
 
-from stumpy import core, rng
+from stumpy import core, rng, sdp
 from stumpy.ostinato import ostinato, ostinatoed
 
 
@@ -264,6 +265,25 @@ def test_ostinato_nan_inf():
     assert cmp_subseq_idx == 1
 
 
+def test_ostinato_nan_fft():
+    # A single `np.nan` in a time series must not contaminate the entire sliding dot
+    # product when it is computed with an FFT (i.e., for longer time series)
+    m = 8
+    Ts = [rng.RNG.rand(n) for n in [64, 96, 128]]
+    for T in Ts:
+        T[T.shape[0] // 2] = np.nan
+
+    ref_radius, ref_Ts_idx, ref_subseq_idx = naive.ostinato(Ts, m)
+    with patch(
+        "stumpy.sdp._sliding_dot_product", new=sdp._pocketfft_sliding_dot_product
+    ):
+        cmp_radius, cmp_Ts_idx, cmp_subseq_idx = ostinato(Ts, m)
+
+    npt.assert_allclose(cmp_radius, ref_radius, atol=1.5e-07)
+    assert cmp_Ts_idx == ref_Ts_idx
+    assert cmp_subseq_idx == ref_subseq_idx
+
+
 def test_ostinatoed_nan_inf(dask_cluster):
     with Client(dask_cluster) as dask_client:
         Ts = [
@@ -277,3 +297,23 @@ def test_ostinatoed_nan_inf(dask_cluster):
         npt.assert_allclose(cmp_radius, 0.5842289781065817)
         assert cmp_Ts_idx == 2
         assert cmp_subseq_idx == 1
+
+
+def test_ostinatoed_nan_fft(dask_cluster):
+    # A single `np.nan` in a time series must not contaminate the entire sliding dot
+    # product when it is computed with an FFT (i.e., for longer time series)
+    with Client(dask_cluster) as dask_client:
+        m = 8
+        Ts = [rng.RNG.rand(n) for n in [64, 96, 128]]
+        for T in Ts:
+            T[T.shape[0] // 2] = np.nan
+
+        ref_radius, ref_Ts_idx, ref_subseq_idx = naive.ostinato(Ts, m)
+        with patch(
+            "stumpy.sdp._sliding_dot_product", new=sdp._pocketfft_sliding_dot_product
+        ):
+            cmp_radius, cmp_Ts_idx, cmp_subseq_idx = ostinatoed(dask_client, Ts, m)
+
+        npt.assert_allclose(cmp_radius, ref_radius, atol=1.5e-07)
+        assert cmp_Ts_idx == ref_Ts_idx
+        assert cmp_subseq_idx == ref_subseq_idx
