@@ -2625,7 +2625,8 @@ def rolling_isconstant(a, w, a_subseq_isconstant=None):
     Returns
     -------
     a_subseq_isconstant : numpy.ndarray
-        Rolling window isconstant
+        Rolling window isconstant. Note that when the input `a_subseq_isconstant`
+        is a boolean array, the same array object (i.e., not a copy) is returned.
     """
     if a_subseq_isconstant is None:
         a_subseq_isconstant = _rolling_isconstant

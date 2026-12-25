@@ -154,6 +154,8 @@ def test_isconstant_not_overwritten_gpu_ostinato():
     ref_Ts_subseq_isconstant = [None, isconstant_custom_func, isconstant_custom_func]
     cmp_Ts_subseq_isconstant = ref_Ts_subseq_isconstant.copy()
 
+    # This test should fail if `gpu_ostinato` modifies the input list
+    # `cmp_Ts_subseq_isconstant` in place
     gpu_ostinato(Ts, m, Ts_subseq_isconstant=cmp_Ts_subseq_isconstant)
 
     for ref, cmp in zip(ref_Ts_subseq_isconstant, cmp_Ts_subseq_isconstant):

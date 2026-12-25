@@ -171,6 +171,8 @@ def test_isconstant_not_overwritten_ostinato():
     ref_Ts_subseq_isconstant = [None, isconstant_custom_func, isconstant_custom_func]
     cmp_Ts_subseq_isconstant = ref_Ts_subseq_isconstant.copy()
 
+    # This test should fail if `ostinato` modifies the input list
+    # `cmp_Ts_subseq_isconstant` in place
     ostinato(Ts, m, Ts_subseq_isconstant=cmp_Ts_subseq_isconstant)
 
     for ref, cmp in zip(ref_Ts_subseq_isconstant, cmp_Ts_subseq_isconstant):
@@ -184,15 +186,14 @@ def test_isconstant_arrays_not_overwritten_ostinato():
     Ts = [rng.RNG.rand(n) for n in [64, 128, 256]]
     Ts[0][20] = np.nan
 
-    ref_Ts_subseq_isconstant = [np.zeros(len(T) - m + 1, dtype=bool) for T in Ts]
-    ref_Ts_subseq_isconstant[0][20] = True
-    cmp_Ts_subseq_isconstant = [arr.copy() for arr in ref_Ts_subseq_isconstant]
-    cmp_arrays = cmp_Ts_subseq_isconstant.copy()
+    Ts_subseq_isconstant = [np.zeros(len(T) - m + 1, dtype=bool) for T in Ts]
+    Ts_subseq_isconstant[0][20] = True
 
-    ostinato(Ts, m, Ts_subseq_isconstant=cmp_Ts_subseq_isconstant)
-
-    for ref, cmp in zip(ref_Ts_subseq_isconstant, cmp_arrays):
-        npt.assert_array_equal(cmp, ref)
+    # Although `Ts_subseq_isconstant[0][20]` is `True`, `ostinato` treats it as
+    # `False` internally since it corresponds to a non-finite subsequence. This
+    # check ensures that `ostinato` does NOT modify the input array in place.
+    ostinato(Ts, m, Ts_subseq_isconstant=Ts_subseq_isconstant)
+    assert Ts_subseq_isconstant[0][20]
 
 
 def test_extract_several_consensus_ostinato():
@@ -265,6 +266,8 @@ def test_isconstant_not_overwritten_ostinatoed(dask_cluster):
         ]
         cmp_Ts_subseq_isconstant = ref_Ts_subseq_isconstant.copy()
 
+        # This test should fail if `ostinatoed` modifies the input list
+        # `cmp_Ts_subseq_isconstant` in place
         ostinatoed(dask_client, Ts, m, Ts_subseq_isconstant=cmp_Ts_subseq_isconstant)
 
         for ref, cmp in zip(ref_Ts_subseq_isconstant, cmp_Ts_subseq_isconstant):
