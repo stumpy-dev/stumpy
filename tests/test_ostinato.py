@@ -160,6 +160,42 @@ def test_input_not_overwritten_ostinato():
         )
 
 
+def test_isconstant_not_overwritten_ostinato():
+    # This test ensures that the `Ts_subseq_isconstant` list that is passed to
+    # `ostinato` is not overwritten
+    m = 8
+    Ts = [rng.RNG.rand(n) for n in [64, 128, 256]]
+    isconstant_custom_func = functools.partial(
+        naive.isconstant_func_stddev_threshold, quantile_threshold=0.05
+    )
+    ref_Ts_subseq_isconstant = [None, isconstant_custom_func, isconstant_custom_func]
+    cmp_Ts_subseq_isconstant = ref_Ts_subseq_isconstant.copy()
+
+    # This test should fail if `ostinato` modifies the input list
+    # `cmp_Ts_subseq_isconstant` in place
+    ostinato(Ts, m, Ts_subseq_isconstant=cmp_Ts_subseq_isconstant)
+
+    for ref, cmp in zip(ref_Ts_subseq_isconstant, cmp_Ts_subseq_isconstant):
+        assert cmp is ref
+
+
+def test_isconstant_arrays_not_overwritten_ostinato():
+    # This test ensures that the boolean arrays in the `Ts_subseq_isconstant` list
+    # that is passed to `ostinato` are not overwritten when `Ts` contains np.nan
+    m = 8
+    Ts = [rng.RNG.rand(n) for n in [64, 128, 256]]
+    Ts[0][20] = np.nan
+
+    Ts_subseq_isconstant = [np.zeros(len(T) - m + 1, dtype=bool) for T in Ts]
+    Ts_subseq_isconstant[0][20] = True
+
+    # Although `Ts_subseq_isconstant[0][20]` is `True`, `ostinato` treats it as
+    # `False` internally since it corresponds to a non-finite subsequence. This
+    # check ensures that `ostinato` does NOT modify the input array in place.
+    ostinato(Ts, m, Ts_subseq_isconstant=Ts_subseq_isconstant)
+    assert Ts_subseq_isconstant[0][20]
+
+
 def test_extract_several_consensus_ostinato():
     # This test is to further ensure that the function `ostinato`
     # does not tamper with the original data.
@@ -212,6 +248,30 @@ def test_input_not_overwritten_ostinatoed(dask_cluster):
             npt.assert_allclose(
                 cmp_T[np.isfinite(cmp_T)], ref_T[np.isfinite(ref_T)], atol=1.5e-07
             )
+
+
+def test_isconstant_not_overwritten_ostinatoed(dask_cluster):
+    # This test ensures that the `Ts_subseq_isconstant` list that is passed to
+    # `ostinatoed` is not overwritten
+    with Client(dask_cluster) as dask_client:
+        m = 8
+        Ts = [rng.RNG.rand(n) for n in [64, 128, 256]]
+        isconstant_custom_func = functools.partial(
+            naive.isconstant_func_stddev_threshold, quantile_threshold=0.05
+        )
+        ref_Ts_subseq_isconstant = [
+            None,
+            isconstant_custom_func,
+            isconstant_custom_func,
+        ]
+        cmp_Ts_subseq_isconstant = ref_Ts_subseq_isconstant.copy()
+
+        # This test should fail if `ostinatoed` modifies the input list
+        # `cmp_Ts_subseq_isconstant` in place
+        ostinatoed(dask_client, Ts, m, Ts_subseq_isconstant=cmp_Ts_subseq_isconstant)
+
+        for ref, cmp in zip(ref_Ts_subseq_isconstant, cmp_Ts_subseq_isconstant):
+            assert cmp is ref
 
 
 def test_extract_several_consensus_ostinatoed(dask_cluster):

@@ -110,6 +110,9 @@ def gpu_ostinato(Ts, m, device_id=0, normalize=True, p=2.0, Ts_subseq_isconstant
 
     if Ts_subseq_isconstant is None:
         Ts_subseq_isconstant = [None] * len(Ts)
+    else:
+        # Copy the list so that the user's input is not overwritten below
+        Ts_subseq_isconstant = list(Ts_subseq_isconstant)
 
     Ts_copy = [None] * len(Ts)
     M_Ts = [None] * len(Ts)
