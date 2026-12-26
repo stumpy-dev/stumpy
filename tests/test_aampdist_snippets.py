@@ -220,3 +220,36 @@ def test_aampdist_snippets_s(T, m, k, s):
     #     cmp_areas, ref_areas, atol=1.5 * 10**-config.STUMPY_TEST_PRECISION
     # )
     npt.assert_allclose(cmp_regimes, ref_regimes, atol=1.5e-07)
+
+
+@pytest.mark.parametrize("substitute", [np.nan, np.inf])
+@pytest.mark.parametrize("percentage", [0.5, 1.0])
+def test_aampdist_snippets_nan_inf(substitute, percentage):
+    # Two alternating patterns with a single non-finite value in the first window
+    A = np.array([0.0, 1.0, 3.0, 2.0, 5.0, 4.0, 7.0, 1.0])
+    B = np.array([9.0, 2.0, 8.0, 1.0, 9.0, 3.0, 8.0, 0.0])
+    T = np.concatenate([A, A, A, B, B, B])
+    T[3] = substitute
+    m = 8
+    k = 2
+
+    ref_D = naive.get_all_aampdist_profiles(T, m, percentage=percentage)
+    cmp_D = _get_all_aampdist_profiles(T, m, percentage=percentage)
+    npt.assert_allclose(cmp_D, ref_D, atol=1.5 * 10**-config.STUMPY_TEST_PRECISION)
+
+    ref = naive.aampdist_snippets(T, m, k, percentage=percentage, D=cmp_D)
+    cmp = aampdist_snippets(T, m, k, percentage=percentage)
+    for ref_arr, cmp_arr in zip(ref, cmp):
+        npt.assert_allclose(
+            cmp_arr, ref_arr, atol=1.5 * 10**-config.STUMPY_TEST_PRECISION
+        )
+
+    _, cmp_indices, _, cmp_fractions, cmp_areas, _ = cmp
+    # One finite window from each pattern must be selected
+    npt.assert_array_equal(np.sort(cmp_indices // (3 * m)), [0, 1])
+    assert 0 not in cmp_indices
+    assert np.all(np.isfinite(cmp_areas))
+
+    # Every subsequence with a finite distance to a snippet is counted once
+    ref_fraction = np.mean(np.any(np.isfinite(cmp[2]), axis=0))
+    npt.assert_allclose(np.sum(cmp_fractions), ref_fraction)

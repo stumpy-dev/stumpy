@@ -1614,24 +1614,29 @@ def mpdist_snippets(
     snippets_regimes_list = []
 
     for snippet_idx in range(k):
+        min_n_inf = np.inf
         min_area = np.inf
         for i in range(D.shape[0]):
-            profile_area = np.sum(np.minimum(D[i], Q))
-            if min_area > profile_area:
+            profile = np.minimum(D[i], Q)
+            n_inf = np.sum(np.isinf(profile))
+            replace_inf(profile)
+            profile_area = np.sum(profile)
+            if (min_n_inf, min_area) > (n_inf, profile_area):
+                min_n_inf = n_inf
                 min_area = profile_area
                 idx = i
 
         snippets[snippet_idx] = T[indices[idx] : indices[idx] + m]
         snippets_indices[snippet_idx] = indices[idx]
         snippets_profiles[snippet_idx] = D[idx]
-        snippets_areas[snippet_idx] = np.sum(np.minimum(D[idx], Q))
+        snippets_areas[snippet_idx] = min_area
 
         Q = np.minimum(D[idx], Q)
 
     total_min = np.min(snippets_profiles, axis=0)
 
     for i in range(k):
-        mask = snippets_profiles[i] <= total_min
+        mask = np.isfinite(total_min) & (snippets_profiles[i] <= total_min)
         snippets_fractions[i] = np.sum(mask) / total_min.shape[0]
         total_min = total_min - mask.astype(float)
         slices = _get_mask_slices(mask)
@@ -1738,24 +1743,29 @@ def aampdist_snippets(
     snippets_regimes_list = []
 
     for snippet_idx in range(k):
+        min_n_inf = np.inf
         min_area = np.inf
         for i in range(D.shape[0]):
-            profile_area = np.sum(np.minimum(D[i], Q))
-            if min_area > profile_area:
+            profile = np.minimum(D[i], Q)
+            n_inf = np.sum(np.isinf(profile))
+            replace_inf(profile)
+            profile_area = np.sum(profile)
+            if (min_n_inf, min_area) > (n_inf, profile_area):
+                min_n_inf = n_inf
                 min_area = profile_area
                 idx = i
 
         snippets[snippet_idx] = T[indices[idx] : indices[idx] + m]
         snippets_indices[snippet_idx] = indices[idx]
         snippets_profiles[snippet_idx] = D[idx]
-        snippets_areas[snippet_idx] = np.sum(np.minimum(D[idx], Q))
+        snippets_areas[snippet_idx] = min_area
 
         Q = np.minimum(D[idx], Q)
 
     total_min = np.min(snippets_profiles, axis=0)
 
     for i in range(k):
-        mask = snippets_profiles[i] <= total_min
+        mask = np.isfinite(total_min) & (snippets_profiles[i] <= total_min)
         snippets_fractions[i] = np.sum(mask) / total_min.shape[0]
         total_min = total_min - mask.astype(float)
         slices = _get_mask_slices(mask)

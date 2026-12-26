@@ -188,11 +188,13 @@ def aampdist_snippets(
         The MPdist profiles for each of the top  `k` snippets
 
     snippets_fractions : numpy.ndarray
-        The fraction of data that each of the top `k` snippets represents
+        The fraction of data that each of the top `k` snippets represents. Any part of
+        `T` that has an infinite distance to all of the top `k` snippets (i.e., due to
+        `np.nan`/`np.inf` values) is not represented by any snippet.
 
     snippets_areas : numpy.ndarray
         The area under the curve corresponding to each profile for each of the top `k`
-        snippets
+        snippets. Infinite distances are ignored.
 
     snippets_regimes: numpy.ndarray
         The index slices corresponding to the set of regimes for each of the top `k`
@@ -243,20 +245,25 @@ def aampdist_snippets(
     snippets_regimes_list = []
 
     for i in range(k):
-        profile_areas = np.sum(np.minimum(D, Q), axis=1)
-        idx = np.argmin(profile_areas)
+        profiles = np.minimum(D, Q)
+        isinf = np.isinf(profiles)
+        profiles[isinf] = 0
+        profile_areas = np.sum(profiles, axis=1)
+        # Infinite distances (i.e., from `np.nan`/`np.inf` values in `T`) outweigh any
+        # finite area, so first compare the number of infinite distances
+        idx = np.lexsort((profile_areas, np.sum(isinf, axis=1)))[0]
 
         snippets[i] = T[indices[idx] : indices[idx] + m]
         snippets_indices[i] = indices[idx]
         snippets_profiles[i] = D[idx]
-        snippets_areas[i] = np.sum(np.minimum(D[idx], Q))
+        snippets_areas[i] = profile_areas[idx]
 
         Q[:] = np.minimum(D[idx], Q)
 
     total_min = np.min(snippets_profiles, axis=0)
 
     for i in range(k):
-        mask = snippets_profiles[i] <= total_min
+        mask = np.isfinite(total_min) & (snippets_profiles[i] <= total_min)
         snippets_fractions[i] = np.sum(mask) / total_min.shape[0]
         total_min = total_min - mask.astype(np.float64)
         slices = _get_mask_slices(mask)
