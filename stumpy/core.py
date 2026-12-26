@@ -3622,6 +3622,29 @@ def _find_matches(
     return np.array(matches, dtype=object)
 
 
+def _gpu_max_cooperative_blocks(kernel, threads_per_block):
+    """
+    Return the largest number of blocks that can run at the same time on the current
+    GPU device, which is the largest grid that is allowed to call `grid.sync()`
+
+    Parameters
+    ----------
+    kernel : function
+        A `cuda.jit` compiled kernel with exactly one (explicit) signature
+
+    threads_per_block : int
+        The number of threads in each block
+
+    Returns
+    -------
+    out : int
+        The maximum number of blocks
+    """
+    # The `cuda` simulator has no signatures but it accepts any key
+    signature = next(iter(kernel.overloads), None)
+    return kernel.overloads[signature].max_cooperative_grid_blocks(threads_per_block)
+
+
 @cuda.jit(device=True)
 def _gpu_searchsorted_left(a, v, bfs, nlevel):
     """
