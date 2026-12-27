@@ -136,7 +136,7 @@ def stamp(
     T_B_subseq_isconstant=None,
 ):
     """
-    Compute matrix profile and indices using the "Scalable Time series
+    Compute (z-normalized) matrix profile and indices using the "Scalable Time series
     Anytime Matrix Profile" (STAMP) algorithm and MASS (2017 - with FFT).
 
     Parameters

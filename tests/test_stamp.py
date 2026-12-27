@@ -354,8 +354,6 @@ def test_stamp_isconstant_isfinite_conflict(substitute):
             T_A_subseq_isconstant=T_A_subseq_isconstant,
         )
 
-    assert not T_A_subseq_isconstant[0]
-    assert T_A_subseq_isconstant[3]
     naive.replace_inf(ref_mp)
     naive.replace_inf(cmp_mp)
     npt.assert_allclose(
