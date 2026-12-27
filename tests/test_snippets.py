@@ -346,6 +346,40 @@ def test_mpdist_snippets_nan_inf(substitute, percentage):
     assert 0 not in cmp_indices
     assert np.all(np.isfinite(cmp_areas))
 
-    # Every subsequence with a finite distance to a snippet is counted once
-    ref_fraction = np.mean(np.any(np.isfinite(cmp[2]), axis=0))
-    npt.assert_allclose(np.sum(cmp_fractions), ref_fraction)
+    npt.assert_allclose(np.sum(cmp_fractions), 1.0)
+
+
+@pytest.mark.parametrize("substitute", [np.nan, np.inf])
+def test_mpdist_snippets_nan_inf_k_exceeds_usable_windows(substitute):
+    # Only the second of the three non-overlapping windows is usable
+    m = 8
+    k = 2
+    T = test_data[0][: 3 * m].copy()
+    T[[3, 19]] = substitute
+
+    D = _get_all_profiles(T, m)
+    ref = naive.mpdist_snippets(T, m, k, D=D)
+    cmp = snippets(T, m, k)
+    for ref_arr, cmp_arr in zip(ref, cmp):
+        npt.assert_allclose(
+            cmp_arr, ref_arr, atol=1.5 * 10**-config.STUMPY_TEST_PRECISION
+        )
+
+    cmp_snippets, cmp_indices, _, cmp_fractions, _, _ = cmp
+    # The usable window is repeated instead of selecting an unusable window
+    npt.assert_array_equal(cmp_indices, [m, m])
+    assert np.all(np.isfinite(cmp_snippets))
+    npt.assert_allclose(cmp_fractions, [1.0, 0.0])
+
+
+@pytest.mark.parametrize("substitute", [np.nan, np.inf])
+def test_mpdist_snippets_nan_inf_no_usable_windows(substitute):
+    m = 8
+    T = test_data[0].copy()
+    T[3::m] = substitute
+
+    with pytest.raises(ValueError, match="windows in `T` are unusable"):
+        naive.mpdist_snippets(T, m, k=2, D=_get_all_profiles(T, m))
+
+    with pytest.raises(ValueError, match="windows in `T` are unusable"):
+        snippets(T, m, k=2)
