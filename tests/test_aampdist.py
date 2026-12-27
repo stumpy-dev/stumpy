@@ -49,6 +49,19 @@ def test_aampdist_vect(T_A, T_B):
         npt.assert_allclose(cmp_aampdist_vect, ref_aampdist_vect, atol=1.5e-07)
 
 
+def test_aampdist_vect_nan_T_B():
+    m = 3
+    percentage = 0.5
+    T_A = rng.RNG.uniform(-1000, 1000, size=8)
+    T_B = rng.RNG.uniform(-1000, 1000, size=64)
+    T_B[[10, 30, 50]] = np.nan
+    for p in [1.0, 2.0, 3.0]:
+        ref_aampdist_vect = naive.aampdist_vect(T_A, T_B, m, percentage=percentage, p=p)
+        cmp_aampdist_vect = _aampdist_vect(T_A, T_B, m, percentage=percentage, p=p)
+
+        npt.assert_allclose(cmp_aampdist_vect, ref_aampdist_vect, atol=1.5e-07)
+
+
 @pytest.mark.parametrize("T_A, T_B", test_data)
 @pytest.mark.parametrize("percentage", percentage)
 def test_aampdist_vect_percentage(T_A, T_B, percentage):
