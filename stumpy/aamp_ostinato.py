@@ -56,7 +56,7 @@ def _aamp_across_series_nearest_neighbors(
     nns_subseq_idx = np.zeros(k, dtype=np.int64)
 
     for i in range(k):
-        if np.any(~np.isfinite(Q)):  # pragma: no cover
+        if not Ts_subseq_isfinite[Ts_idx][subseq_idx]:  # pragma: no cover
             distance_profile = np.full(Ts[i].shape[0] - m + 1, np.inf, dtype=np.float64)
         else:
             distance_profile = core.mass_absolute(Q, Ts[i], Ts_subseq_isfinite[i], p=p)
@@ -137,6 +137,7 @@ def _get_aamp_central_motif(
 
 def _aamp_ostinato(
     Ts,
+    Ts_copy,
     m,
     Ts_subseq_isfinite,
     p=2.0,
@@ -150,7 +151,12 @@ def _aamp_ostinato(
     Parameters
     ----------
     Ts : list
-        A list of time series for which to find the consensus motif
+        A list of (original) time series for which to find the consensus motif. These
+        may contain `np.nan`/`np.inf` values and are only passed to `mp_func`.
+
+    Ts_copy : list
+        A list of preprocessed copies of the time series in `Ts` where all
+        `np.nan`/`np.inf` values have been replaced with zero
 
     m : int
         Window size
@@ -227,17 +233,17 @@ def _aamp_ostinato(
         mp = partial_mp_func(Ts[j], m, Ts[h], ignore_trivial=False, p=p)
         si = np.argsort(mp[:, 0])
         for q in si:
-            Q = Ts[j][q : q + m]
+            Q = Ts_copy[j][q : q + m]
             radius = mp[q, 0]
             if radius >= bsf_radius:
                 break
             for i in range(k):
                 if i != j and i != h:
-                    if np.any(~np.isfinite(Q)):  # pragma: no cover
-                        distance_profile = np.full(Ts[i].shape[0] - m + 1, np.inf)
+                    if not Ts_subseq_isfinite[j][q]:  # pragma: no cover
+                        distance_profile = np.full(Ts_copy[i].shape[0] - m + 1, np.inf)
                     else:
                         distance_profile = core.mass_absolute(
-                            Q, Ts[i], Ts_subseq_isfinite[i], p=p
+                            Q, Ts_copy[i], Ts_subseq_isfinite[i], p=p
                         )
                     radius = np.max((radius, np.min(distance_profile)))
                     if radius >= bsf_radius:
@@ -313,10 +319,10 @@ def aamp_ostinato(Ts, m, p=2.0):
         (
             Ts_copy[i],
             Ts_subseq_isfinite[i],
-        ) = core.preprocess_non_normalized(T, m, copy=True, val=np.nan)
+        ) = core.preprocess_non_normalized(T, m, copy=True)
 
     bsf_radius, bsf_Ts_idx, bsf_subseq_idx = _aamp_ostinato(
-        Ts_copy, m, Ts_subseq_isfinite, p
+        Ts, Ts_copy, m, Ts_subseq_isfinite, p
     )
 
     (
@@ -398,9 +404,10 @@ def aamp_ostinatoed(client, Ts, m, p=2.0):
         (
             Ts_copy[i],
             Ts_subseq_isfinite[i],
-        ) = core.preprocess_non_normalized(T, m, copy=True, val=np.nan)
+        ) = core.preprocess_non_normalized(T, m, copy=True)
 
     bsf_radius, bsf_Ts_idx, bsf_subseq_idx = _aamp_ostinato(
+        Ts,
         Ts_copy,
         m,
         Ts_subseq_isfinite,
