@@ -77,6 +77,7 @@ def _aampdist_vect(
     k = min(int(k), P_ABBA.shape[0] - 1)
 
     core._mass_absolute_distance_matrix(Q, T, m, distance_matrix, p=p)
+    distance_matrix[np.isnan(distance_matrix)] = np.inf
 
     rolling_row_min = core.rolling_nanmin(distance_matrix, j)
     col_min = np.nanmin(distance_matrix, axis=0)

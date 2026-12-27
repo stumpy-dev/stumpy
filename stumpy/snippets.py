@@ -242,17 +242,26 @@ def snippets(
         The MPdist profiles for each of the top  ``k`` snippets.
 
     snippets_fractions : numpy.ndarray
-        The fraction of data that each of the top ``k`` snippets represents.
+        The fraction of data that each of the top ``k`` snippets represents. Any part of
+        ``T`` that cannot be matched by any snippet (i.e., due to ``np.nan``/``np.inf``
+        values) is excluded and so the fractions always add up to one.
 
     snippets_areas : numpy.ndarray
         The area under the curve corresponding to each profile for each of the top
-        ``k`` snippets.
+        ``k`` snippets. Any part of ``T`` that cannot be matched by any snippet is
+        excluded.
 
     snippets_regimes: numpy.ndarray
         The index slices corresponding to the set of regimes for each of the top ``k``
         snippets. The first column is the (zero-based) snippet index while the second
         and third columns correspond to the (inclusive) regime start indices and the
         (exclusive) regime stop indices, respectively.
+
+    Raises
+    ------
+    ValueError
+        If all of the non-overlapping windows in ``T`` are unusable due to
+        ``np.nan``/``np.inf`` values
 
     Notes
     -----
@@ -314,22 +323,34 @@ def snippets(
     indices = np.arange(D.shape[0], dtype=np.int64) * m
     snippets_regimes_list = []
 
+    # Distances are infinite when there are `np.nan`/`np.inf` values in `T`
+    is_finite = np.isfinite(D)
+    rows = is_finite.any(axis=1)  # Windows that can be snippets
+    cols = is_finite.any(axis=0)  # Positions that a snippet can match
+    if not rows.any():
+        raise ValueError(
+            "All non-overlapping windows in `T` are unusable due to `np.nan`/`np.inf` "
+            "values"
+        )
+    D, indices = D[rows], indices[rows]
+
     for i in range(k):
-        profile_areas = np.sum(np.minimum(D, Q), axis=1)
+        # Unlike `[:, cols]`, `np.compress` preserves the memory order (and rounding)
+        profile_areas = np.sum(np.compress(cols, np.minimum(D, Q), axis=1), axis=1)
         idx = np.argmin(profile_areas)
 
         snippets[i] = T[indices[idx] : indices[idx] + m]
         snippets_indices[i] = indices[idx]
         snippets_profiles[i] = D[idx]
-        snippets_areas[i] = np.sum(np.minimum(D[idx], Q))
+        snippets_areas[i] = profile_areas[idx]
 
         Q[:] = np.minimum(D[idx], Q)
 
     total_min = np.min(snippets_profiles, axis=0)
 
     for i in range(k):
-        mask = snippets_profiles[i] <= total_min
-        snippets_fractions[i] = np.sum(mask) / total_min.shape[0]
+        mask = cols & (snippets_profiles[i] <= total_min)
+        snippets_fractions[i] = np.sum(mask) / np.sum(cols)
         total_min = total_min - mask.astype(np.float64)
         slices = _get_mask_slices(mask)
         snippets_regimes_list.append(slices)

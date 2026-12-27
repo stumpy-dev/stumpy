@@ -220,3 +220,70 @@ def test_aampdist_snippets_s(T, m, k, s):
     #     cmp_areas, ref_areas, atol=1.5 * 10**-config.STUMPY_TEST_PRECISION
     # )
     npt.assert_allclose(cmp_regimes, ref_regimes, atol=1.5e-07)
+
+
+@pytest.mark.parametrize("substitute", [np.nan, np.inf])
+@pytest.mark.parametrize("percentage", [0.5, 1.0])
+def test_aampdist_snippets_nan_inf(substitute, percentage):
+    # Two alternating patterns with a single non-finite value in the first window
+    A = np.array([0.0, 1.0, 3.0, 2.0, 5.0, 4.0, 7.0, 1.0])
+    B = np.array([9.0, 2.0, 8.0, 1.0, 9.0, 3.0, 8.0, 0.0])
+    T = np.concatenate([A, A, A, B, B, B])
+    T[3] = substitute
+    m = 8
+    k = 2
+
+    ref_D = naive.get_all_aampdist_profiles(T, m, percentage=percentage)
+    cmp_D = _get_all_aampdist_profiles(T, m, percentage=percentage)
+    npt.assert_allclose(cmp_D, ref_D, atol=1.5 * 10**-config.STUMPY_TEST_PRECISION)
+
+    ref = naive.aampdist_snippets(T, m, k, percentage=percentage, D=cmp_D)
+    cmp = aampdist_snippets(T, m, k, percentage=percentage)
+    for ref_arr, cmp_arr in zip(ref, cmp):
+        npt.assert_allclose(
+            cmp_arr, ref_arr, atol=1.5 * 10**-config.STUMPY_TEST_PRECISION
+        )
+
+    _, cmp_indices, _, cmp_fractions, cmp_areas, _ = cmp
+    # One finite window from each pattern must be selected
+    npt.assert_array_equal(np.sort(cmp_indices // (3 * m)), [0, 1])
+    assert 0 not in cmp_indices
+    assert np.all(np.isfinite(cmp_areas))
+
+    npt.assert_allclose(np.sum(cmp_fractions), 1.0)
+
+
+@pytest.mark.parametrize("substitute", [np.nan, np.inf])
+def test_aampdist_snippets_nan_inf_k_exceeds_usable_windows(substitute):
+    # Only the second of the three non-overlapping windows is usable
+    m = 8
+    k = 2
+    T = test_data[0][: 3 * m].copy()
+    T[[3, 19]] = substitute
+
+    D = _get_all_aampdist_profiles(T, m)
+    ref = naive.aampdist_snippets(T, m, k, D=D)
+    cmp = aampdist_snippets(T, m, k)
+    for ref_arr, cmp_arr in zip(ref, cmp):
+        npt.assert_allclose(
+            cmp_arr, ref_arr, atol=1.5 * 10**-config.STUMPY_TEST_PRECISION
+        )
+
+    cmp_snippets, cmp_indices, _, cmp_fractions, _, _ = cmp
+    # The usable window is repeated instead of selecting an unusable window
+    npt.assert_array_equal(cmp_indices, [m, m])
+    assert np.all(np.isfinite(cmp_snippets))
+    npt.assert_allclose(cmp_fractions, [1.0, 0.0])
+
+
+@pytest.mark.parametrize("substitute", [np.nan, np.inf])
+def test_aampdist_snippets_nan_inf_no_usable_windows(substitute):
+    m = 8
+    T = test_data[0].copy()
+    T[3::m] = substitute
+
+    with pytest.raises(ValueError, match="windows in `T` are unusable"):
+        naive.aampdist_snippets(T, m, k=2, D=_get_all_aampdist_profiles(T, m))
+
+    with pytest.raises(ValueError, match="windows in `T` are unusable"):
+        aampdist_snippets(T, m, k=2)

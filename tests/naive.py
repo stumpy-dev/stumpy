@@ -1613,10 +1613,17 @@ def mpdist_snippets(
     indices = np.arange(0, D.shape[0] * m, m)
     snippets_regimes_list = []
 
+    usable_windows = [i for i in range(D.shape[0]) if np.any(np.isfinite(D[i]))]
+    if len(usable_windows) == 0:
+        raise ValueError("All non-overlapping windows in `T` are unusable")
+    is_matchable = np.array(
+        [np.any(np.isfinite(D[:, j])) for j in range(D.shape[1])], dtype=bool
+    )
+
     for snippet_idx in range(k):
         min_area = np.inf
-        for i in range(D.shape[0]):
-            profile_area = np.sum(np.minimum(D[i], Q))
+        for i in usable_windows:
+            profile_area = np.sum(np.minimum(D[i], Q)[is_matchable])
             if min_area > profile_area:
                 min_area = profile_area
                 idx = i
@@ -1624,15 +1631,15 @@ def mpdist_snippets(
         snippets[snippet_idx] = T[indices[idx] : indices[idx] + m]
         snippets_indices[snippet_idx] = indices[idx]
         snippets_profiles[snippet_idx] = D[idx]
-        snippets_areas[snippet_idx] = np.sum(np.minimum(D[idx], Q))
+        snippets_areas[snippet_idx] = min_area
 
         Q = np.minimum(D[idx], Q)
 
     total_min = np.min(snippets_profiles, axis=0)
 
     for i in range(k):
-        mask = snippets_profiles[i] <= total_min
-        snippets_fractions[i] = np.sum(mask) / total_min.shape[0]
+        mask = is_matchable & (snippets_profiles[i] <= total_min)
+        snippets_fractions[i] = np.sum(mask) / np.sum(is_matchable)
         total_min = total_min - mask.astype(float)
         slices = _get_mask_slices(mask)
         snippets_regimes_list.append(slices)
@@ -1737,10 +1744,17 @@ def aampdist_snippets(
     indices = np.arange(0, D.shape[0] * m, m)
     snippets_regimes_list = []
 
+    usable_windows = [i for i in range(D.shape[0]) if np.any(np.isfinite(D[i]))]
+    if len(usable_windows) == 0:
+        raise ValueError("All non-overlapping windows in `T` are unusable")
+    is_matchable = np.array(
+        [np.any(np.isfinite(D[:, j])) for j in range(D.shape[1])], dtype=bool
+    )
+
     for snippet_idx in range(k):
         min_area = np.inf
-        for i in range(D.shape[0]):
-            profile_area = np.sum(np.minimum(D[i], Q))
+        for i in usable_windows:
+            profile_area = np.sum(np.minimum(D[i], Q)[is_matchable])
             if min_area > profile_area:
                 min_area = profile_area
                 idx = i
@@ -1748,15 +1762,15 @@ def aampdist_snippets(
         snippets[snippet_idx] = T[indices[idx] : indices[idx] + m]
         snippets_indices[snippet_idx] = indices[idx]
         snippets_profiles[snippet_idx] = D[idx]
-        snippets_areas[snippet_idx] = np.sum(np.minimum(D[idx], Q))
+        snippets_areas[snippet_idx] = min_area
 
         Q = np.minimum(D[idx], Q)
 
     total_min = np.min(snippets_profiles, axis=0)
 
     for i in range(k):
-        mask = snippets_profiles[i] <= total_min
-        snippets_fractions[i] = np.sum(mask) / total_min.shape[0]
+        mask = is_matchable & (snippets_profiles[i] <= total_min)
+        snippets_fractions[i] = np.sum(mask) / np.sum(is_matchable)
         total_min = total_min - mask.astype(float)
         slices = _get_mask_slices(mask)
         snippets_regimes_list.append(slices)
