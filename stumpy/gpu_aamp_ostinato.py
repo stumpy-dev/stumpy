@@ -2,8 +2,6 @@
 # Copyright 2019 TD Ameritrade. Released under the terms of the 3-Clause BSD license.
 # STUMPY is a trademark of TD Ameritrade IP Company, Inc. All rights reserved.
 
-import numpy as np
-
 from . import core
 from .aamp_ostinato import _aamp_ostinato, _get_aamp_central_motif
 from .gpu_aamp import gpu_aamp
@@ -78,9 +76,10 @@ def gpu_aamp_ostinato(Ts, m, device_id=0, p=2.0):
         (
             Ts_copy[i],
             Ts_subseq_isfinite[i],
-        ) = core.preprocess_non_normalized(T, m, copy=True, val=np.nan)
+        ) = core.preprocess_non_normalized(T, m, copy=True)
 
     bsf_radius, bsf_Ts_idx, bsf_subseq_idx = _aamp_ostinato(
+        Ts,
         Ts_copy,
         m,
         Ts_subseq_isfinite,

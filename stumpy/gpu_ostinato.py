@@ -2,8 +2,6 @@
 # Copyright 2019 TD Ameritrade. Released under the terms of the 3-Clause BSD license.
 # STUMPY is a trademark of TD Ameritrade IP Company, Inc. All rights reserved.
 
-import numpy as np
-
 from . import core
 from .gpu_aamp_ostinato import gpu_aamp_ostinato
 from .gpu_stump import gpu_stump
@@ -116,10 +114,11 @@ def gpu_ostinato(Ts, m, device_id=0, normalize=True, p=2.0, Ts_subseq_isconstant
     Σ_Ts = [None] * len(Ts)
     for i, T in enumerate(Ts):
         Ts_copy[i], M_Ts[i], Σ_Ts[i], Ts_subseq_isconstant[i] = core.preprocess(
-            T, m, copy=True, T_subseq_isconstant=Ts_subseq_isconstant[i], val=np.nan
+            T, m, copy=True, T_subseq_isconstant=Ts_subseq_isconstant[i]
         )
 
     bsf_radius, bsf_Ts_idx, bsf_subseq_idx = _ostinato(
+        Ts,
         Ts_copy,
         m,
         M_Ts,

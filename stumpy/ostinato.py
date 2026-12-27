@@ -147,6 +147,7 @@ def _get_central_motif(
 
 def _ostinato(
     Ts,
+    Ts_copy,
     m,
     M_Ts,
     Σ_Ts,
@@ -161,7 +162,12 @@ def _ostinato(
     Parameters
     ----------
     Ts : list
-        A list of time series for which to find the consensus motif
+        A list of (original) time series for which to find the consensus motif. These
+        may contain `np.nan`/`np.inf` values and are only passed to `mp_func`.
+
+    Ts_copy : list
+        A list of preprocessed copies of the time series in `Ts` where all
+        `np.nan`/`np.inf` values have been replaced with zero
 
     m : int
         Window size
@@ -251,14 +257,14 @@ def _ostinato(
                 break
             for i in range(k):
                 if i != j and i != h:
-                    QT = core.sliding_dot_product(Ts[j][q : q + m], Ts[i])
+                    QT = core.sliding_dot_product(Ts_copy[j][q : q + m], Ts_copy[i])
                     radius = np.max(
                         (
                             radius,
                             np.min(
                                 core._mass(
-                                    Ts[j][q : q + m],
-                                    Ts[i],
+                                    Ts_copy[j][q : q + m],
+                                    Ts_copy[i],
                                     QT,
                                     M_Ts[j][q],
                                     Σ_Ts[j][q],
@@ -378,11 +384,10 @@ def ostinato(Ts, m, normalize=True, p=2.0, Ts_subseq_isconstant=None):
             m,
             copy=True,
             T_subseq_isconstant=Ts_subseq_isconstant[i],
-            val=np.nan,
         )
 
     bsf_radius, bsf_Ts_idx, bsf_subseq_idx = _ostinato(
-        Ts_copy, m, M_Ts, Σ_Ts, Ts_subseq_isconstant
+        Ts, Ts_copy, m, M_Ts, Σ_Ts, Ts_subseq_isconstant
     )
 
     (
@@ -525,10 +530,10 @@ def ostinatoed(client, Ts, m, normalize=True, p=2.0, Ts_subseq_isconstant=None):
             m,
             copy=True,
             T_subseq_isconstant=Ts_subseq_isconstant[i],
-            val=np.nan,
         )
 
     bsf_radius, bsf_Ts_idx, bsf_subseq_idx = _ostinato(
+        Ts,
         Ts_copy,
         m,
         M_Ts,
