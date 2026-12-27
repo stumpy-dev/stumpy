@@ -328,6 +328,26 @@ def test_rolling_nanmin():
         npt.assert_allclose(cmp_min, ref_min, atol=1.5e-07)
 
 
+@pytest.mark.parametrize(
+    "rolling_func, ref_func",
+    [(core.rolling_nanmin, np.nanmin), (core.rolling_nanmax, np.nanmax)],
+)
+@pytest.mark.parametrize("m", [1, 2, 3, 6])
+@pytest.mark.filterwarnings("ignore:All-NaN slice encountered")
+def test_rolling_nanmin_nanmax_with_nan(rolling_func, ref_func, m):
+    T = np.array(
+        [
+            [4.0, np.nan, 4.0, np.nan, -2.0, 1.0],
+            [np.inf, np.nan, np.nan, np.nan, -np.inf, np.nan],
+        ]
+    )
+    for a in (T[0], T):
+        original = a.copy()
+        ref = ref_func(core.rolling_window(a, m), axis=-1)
+        npt.assert_array_equal(rolling_func(a, m), ref)
+        npt.assert_array_equal(a, original)
+
+
 def test_rolling_nanmax_1d():
     T = rng.RNG.rand(64)
     for m in range(1, 12):
