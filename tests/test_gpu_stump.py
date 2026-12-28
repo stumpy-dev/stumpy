@@ -73,6 +73,23 @@ def test_gpu_stump_self_join(T_A, T_B):
 
 @pytest.mark.filterwarnings("ignore", category=NumbaPerformanceWarning)
 @pytest.mark.parametrize("T_A, T_B", test_data)
+@pytest.mark.parametrize("cells", [1, 3 * 2**14])
+@patch("stumpy.config.STUMPY_THREADS_PER_BLOCK", TEST_THREADS_PER_BLOCK)
+def test_gpu_stump_self_join_multiple_launches(T_A, T_B, cells):
+    m = 3
+    zone = int(np.ceil(m / 4))
+    ref_mp = naive.stump(T_B, m, exclusion_zone=zone, row_wise=True)
+    with patch("stumpy.config.STUMPY_GPU_MAX_CELLS_PER_LAUNCH", cells):
+        cmp_mp = gpu_stump(T_B, m, ignore_trivial=True)
+    naive.replace_inf(ref_mp)
+    naive.replace_inf(cmp_mp)
+    npt.assert_allclose(
+        cmp_mp.astype(np.float64), ref_mp.astype(np.float64), atol=1.5e-07
+    )
+
+
+@pytest.mark.filterwarnings("ignore", category=NumbaPerformanceWarning)
+@pytest.mark.parametrize("T_A, T_B", test_data)
 @pytest.mark.parametrize("m", window_size)
 @patch("stumpy.config.STUMPY_THREADS_PER_BLOCK", TEST_THREADS_PER_BLOCK)
 def test_gpu_stump_self_join_larger_window(T_A, T_B, m):

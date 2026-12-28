@@ -14,12 +14,13 @@ from .mparray import mparray
 
 
 @cuda.jit(
-    "(i8, f8[:], f8[:], i8,  f8[:], f8[:], f8[:], f8[:], f8[:],"
+    "(i8, i8, f8[:], f8[:], i8,  f8[:], f8[:], f8[:], f8[:], f8[:],"
     "f8[:], f8[:], b1[:], b1[:], i8, b1, i8, f8[:, :], f8[:], "
     "f8[:], i8[:, :], i8[:], i8[:], b1, i8[:], i8, i8)"
 )
 def _compute_and_update_PI_kernel(
-    idx,
+    row_start,
+    row_stop,
     T_A,
     T_B,
     m,
@@ -51,8 +52,11 @@ def _compute_and_update_PI_kernel(
 
     Parameters
     ----------
-    idx : int
-        The index for sliding window `j` (in  `T_B`)
+    row_start : int
+        The first index for sliding window `j` (in `T_B`)
+
+    row_stop : int
+        One past the last index for sliding window `j` (in `T_B`)
 
     T_A : numpy.ndarray
         The time series or sequence for which to compute the dot product
@@ -151,58 +155,63 @@ def _compute_and_update_PI_kernel(
     """
     start = cuda.grid(1)
     stride = cuda.gridsize(1)
+    grid = cuda.cg.this_grid()
 
-    j = idx
-    # The name `i` is reserved to be used as an index for `T_A`
+    for j in range(row_start, row_stop):
+        # The name `i` is reserved to be used as an index for `T_A`
 
-    if j % 2 == 0:
-        QT_out = QT_even
-        QT_in = QT_odd
-    else:
-        QT_out = QT_odd
-        QT_in = QT_even
-
-    for i in range(start, QT_out.shape[0], stride):
-        zone_start = max(0, i - excl_zone)
-        zone_stop = min(w, i + excl_zone)
-
-        if compute_QT:
-            QT_out[i] = (
-                QT_in[i - 1] - T_A[i - 1] * T_B[j - 1] + T_A[i + m - 1] * T_B[j + m - 1]
-            )
-
-            QT_out[0] = QT_first[j]
-        if math.isinf(μ_Q[i]) or math.isinf(M_T[j]):
-            p_norm = np.inf
-        elif Q_subseq_isconstant[i] and T_subseq_isconstant[j]:
-            p_norm = 0
-        elif Q_subseq_isconstant[i] or T_subseq_isconstant[j]:
-            p_norm = m
+        if j % 2 == 0:
+            QT_out = QT_even
+            QT_in = QT_odd
         else:
-            denom = (σ_Q[i] * Σ_T[j]) * m
-            denom = max(denom, config.STUMPY_DENOM_THRESHOLD)
-            ρ = (QT_out[i] - (μ_Q[i] * M_T[j]) * m) / denom
-            ρ = min(ρ, 1.0)
-            p_norm = 2 * m * (1.0 - ρ)
+            QT_out = QT_odd
+            QT_in = QT_even
 
-        if ignore_trivial:
-            if j <= zone_stop and j >= zone_start:
+        for i in range(start, QT_out.shape[0], stride):
+            zone_start = max(0, i - excl_zone)
+            zone_stop = min(w, i + excl_zone)
+
+            if compute_QT:
+                QT_out[i] = (
+                    QT_in[i - 1]
+                    - T_A[i - 1] * T_B[j - 1]
+                    + T_A[i + m - 1] * T_B[j + m - 1]
+                )
+
+                QT_out[0] = QT_first[j]
+            if math.isinf(μ_Q[i]) or math.isinf(M_T[j]):
                 p_norm = np.inf
-            if p_norm < profile_L[i] and j < i:
-                profile_L[i] = p_norm
-                indices_L[i] = j
-            if p_norm < profile_R[i] and j > i:
-                profile_R[i] = p_norm
-                indices_R[i] = j
+            elif Q_subseq_isconstant[i] and T_subseq_isconstant[j]:
+                p_norm = 0
+            elif Q_subseq_isconstant[i] or T_subseq_isconstant[j]:
+                p_norm = m
+            else:
+                denom = (σ_Q[i] * Σ_T[j]) * m
+                denom = max(denom, config.STUMPY_DENOM_THRESHOLD)
+                ρ = (QT_out[i] - (μ_Q[i] * M_T[j]) * m) / denom
+                ρ = min(ρ, 1.0)
+                p_norm = 2 * m * (1.0 - ρ)
 
-        if p_norm < profile[i, -1]:
-            idx = core._gpu_searchsorted_right(profile[i], p_norm, bfs, nlevel)
-            for g in range(k - 1, idx, -1):
-                profile[i, g] = profile[i, g - 1]
-                indices[i, g] = indices[i, g - 1]
+            if ignore_trivial:
+                if j <= zone_stop and j >= zone_start:
+                    p_norm = np.inf
+                if p_norm < profile_L[i] and j < i:
+                    profile_L[i] = p_norm
+                    indices_L[i] = j
+                if p_norm < profile_R[i] and j > i:
+                    profile_R[i] = p_norm
+                    indices_R[i] = j
 
-            profile[i, idx] = p_norm
-            indices[i, idx] = j
+            if p_norm < profile[i, -1]:
+                idx = core._gpu_searchsorted_right(profile[i], p_norm, bfs, nlevel)
+                for g in range(k - 1, idx, -1):
+                    profile[i, g] = profile[i, g - 1]
+                    indices[i, g] = indices[i, g - 1]
+
+                profile[i, idx] = p_norm
+                indices[i, idx] = j
+
+        grid.sync()  # Row `j + 1` reads what row `j` wrote
 
 
 def _gpu_stump(
@@ -339,7 +348,6 @@ def _gpu_stump(
     Note that left and right matrix profiles are only available for self-joins.
     """
     threads_per_block = config.STUMPY_THREADS_PER_BLOCK
-    blocks_per_grid = math.ceil(w / threads_per_block)
 
     T_A = np.load(T_A_fname, allow_pickle=False)
     T_B = np.load(T_B_fname, allow_pickle=False)
@@ -392,8 +400,20 @@ def _gpu_stump(
         device_indices_R = cuda.to_device(indices_R)
         device_bfs = cuda.to_device(core._bfs_indices(k, fill_value=-1))
 
+        blocks_per_grid = min(
+            math.ceil(w / threads_per_block),
+            core._gpu_max_cooperative_blocks(
+                _compute_and_update_PI_kernel, threads_per_block
+            ),
+        )
+        # Synchronizing the grid makes a short row about as slow as a long one
+        rows_per_launch = max(
+            1, config.STUMPY_GPU_MAX_CELLS_PER_LAUNCH // max(w, 2**14)
+        )
+
         _compute_and_update_PI_kernel[blocks_per_grid, threads_per_block](
             range_start - 1,
+            range_start,
             device_T_A,
             device_T_B,
             m,
@@ -421,9 +441,10 @@ def _gpu_stump(
             k,
         )
 
-        for i in range(range_start, range_stop):
+        for i in range(range_start, range_stop, rows_per_launch):
             _compute_and_update_PI_kernel[blocks_per_grid, threads_per_block](
                 i,
+                min(range_stop, i + rows_per_launch),
                 device_T_A,
                 device_T_B,
                 m,
@@ -499,7 +520,9 @@ def gpu_stump(
     which computes the matrix profile according to GPU-STOMP. The default number of
     threads-per-block is set to ``512`` and may be changed by setting the global
     parameter ``config.STUMPY_THREADS_PER_BLOCK`` to an appropriate number based on
-    your GPU hardware.
+    your GPU hardware. If a single kernel launch exceeds the time limit of your display
+    driver then reduce ``config.STUMPY_GPU_MAX_CELLS_PER_LAUNCH``. A GPU with compute
+    capability 6.0 or higher is required.
 
     Parameters
     ----------
