@@ -415,4 +415,4 @@ def _sliding_dot_product(Q, T):
 
     sdp_func = _choose_sdp_func(m, n)
 
-    return sdp_func(Q, T)  # _convolve_sliding_dot_product(Q, T)
+    return sdp_func(Q, T)
