@@ -361,6 +361,36 @@ if PYFFTW_IS_AVAILABLE:  # pragma: no cover
     )
 
 
+def _choose_sdp_func(m, n):
+    """
+    Choose a potentially-performant sliding dot product
+    implementation for computing the sliding dot product
+    between a query array, ``Q``, and a time series, ``T``,
+    based on the lengths of the input arrays.
+
+    Parameters
+    ----------
+    m : int
+        The length of the query array or subsequence `Q`
+
+    n : int
+        The length of the time series or sequence `T`
+
+    Returns
+    -------
+    out : callable
+        A callable object that computes the sliding dot product
+        between ``Q`` and ``T``.
+    """
+    if m <= 64:  # 2**6
+        return _njit_sliding_dot_product
+
+    if PYFFTW_IS_AVAILABLE:
+        return _pyfftw_sliding_dot_product
+
+    return _pocketfft_sliding_dot_product  # pragma: no cover
+
+
 def _sliding_dot_product(Q, T):
     """
     Compute the sliding dot product between ``Q`` and ``T``
@@ -383,4 +413,6 @@ def _sliding_dot_product(Q, T):
     if m == n:
         return np.array([np.dot(Q, T)])
 
-    return _convolve_sliding_dot_product(Q, T)
+    sdp_func = _choose_sdp_func(m, n)
+
+    return sdp_func(Q, T)  # _convolve_sliding_dot_product(Q, T)
