@@ -508,3 +508,19 @@ def test_gpu_stimp(T, m):
 
     # Compare transformed pan
     npt.assert_allclose(cmp_result.PAN_, ref_result.PAN_, atol=1.5e-07)
+
+
+def test_normalize_positional_and_mixed_arguments():
+    rng_ = np.random.default_rng(0)
+    T = np.cumsum(rng_.normal(size=200))
+    Q = T[50:70]
+    m = 20
+
+    npt.assert_almost_equal(
+        stump(T, m, normalize=False), stump(T, m, None, True, False)
+    )
+
+    ref = match(Q, T, max_distance=15.0, normalize=False)
+    comp = match(Q, T, None, None, 15.0, normalize=False)
+    npt.assert_almost_equal(ref, comp)
+    assert len(ref) > 1

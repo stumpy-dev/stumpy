@@ -133,10 +133,14 @@ def non_normalized(non_norm, exclude=None, replace=None):
         @functools.wraps(norm)
         def inner_wrapper(*args, **kwargs):
             is_same_params = _compare_parameters(norm, non_norm, exclude=exclude)
-            if not is_same_params or kwargs.get("normalize", True):
+            if not is_same_params:
+                return norm(*args, **kwargs)
+
+            bound = inspect.signature(norm).bind_partial(*args, **kwargs).arguments
+            if bound.get("normalize", True):
                 return norm(*args, **kwargs)
             else:
-                kwargs = {k: v for k, v in kwargs.items() if k != "normalize"}
+                kwargs = {k: v for k, v in bound.items() if k != "normalize"}
                 if replace is not None:
                     for k, v in replace.items():
                         if k in kwargs.keys():
@@ -144,7 +148,7 @@ def non_normalized(non_norm, exclude=None, replace=None):
                                 _ = kwargs.pop(k)
                             else:
                                 kwargs[v] = kwargs.pop(k)
-                return non_norm(*args, **kwargs)
+                return non_norm(**kwargs)
 
         return inner_wrapper
 
