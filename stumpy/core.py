@@ -671,7 +671,7 @@ def check_p(p):
 
 def sliding_dot_product(Q, T):
     """
-    Compute the sliding dot product between ``Q`` and ``T``
+    Calculate the sliding window dot product.
 
     Parameters
     ----------
@@ -683,8 +683,8 @@ def sliding_dot_product(Q, T):
 
     Returns
     -------
-    out : numpy.ndarray
-        Sliding dot product between ``Q`` and ``T``
+    output : numpy.ndarray
+        Sliding dot product between `Q` and `T`.
     """
     return sdp._sliding_dot_product(Q, T)
 
