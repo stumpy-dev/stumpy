@@ -184,16 +184,16 @@ def test_isconstant_arrays_not_overwritten_ostinato():
     # that is passed to `ostinato` are not overwritten when `Ts` contains np.nan
     m = 8
     Ts = [rng.RNG.rand(n) for n in [64, 128, 256]]
-    Ts[0][20] = np.nan
+    Ts[0][0] = np.nan
 
     Ts_subseq_isconstant = [np.zeros(len(T) - m + 1, dtype=bool) for T in Ts]
-    Ts_subseq_isconstant[0][20] = True
+    Ts_subseq_isconstant[0][0] = True
 
-    # Although `Ts_subseq_isconstant[0][20]` is `True`, `ostinato` treats it as
+    # Although `Ts_subseq_isconstant[0][0]` is `True`, `ostinato` treats it as
     # `False` internally since it corresponds to a non-finite subsequence. This
     # check ensures that `ostinato` does NOT modify the input array in place.
     ostinato(Ts, m, Ts_subseq_isconstant=Ts_subseq_isconstant)
-    assert Ts_subseq_isconstant[0][20]
+    assert Ts_subseq_isconstant[0][0]
 
 
 def test_extract_several_consensus_ostinato():

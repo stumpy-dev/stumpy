@@ -1792,13 +1792,16 @@ def test_process_isconstant_2d():
 def test_process_isconstant_input_not_overwritten():
     # This test ensures that the `T_subseq_isconstant` array that is passed to
     # `process_isconstant` is not overwritten when a subsequence is not finite
+    # but its corresponding boolean value in user-supplied `T_subseq_isconstant`
+    # is set to True
     n = 64
     m = 8
 
     T = rng.RNG.rand(n)
-    T[n // 2] = np.nan
+    T[0] = np.nan
 
-    ref_T_subseq_isconstant = np.ones(n - m + 1, dtype=bool)
+    ref_T_subseq_isconstant = np.zeros(n - m + 1, dtype=bool)
+    ref_T_subseq_isconstant[0] = True
     cmp_T_subseq_isconstant = ref_T_subseq_isconstant.copy()
 
     core.process_isconstant(T, m, cmp_T_subseq_isconstant)
