@@ -508,3 +508,31 @@ def test_gpu_stimp(T, m):
 
     # Compare transformed pan
     npt.assert_allclose(cmp_result.PAN_, ref_result.PAN_, atol=1.5e-07)
+
+
+def test_normalize_positional_and_mixed_arguments():
+    rng_ = np.random.default_rng(0)
+    T = np.cumsum(rng_.normal(size=200))
+    Q = T[50:70]
+    m = 20
+
+    npt.assert_almost_equal(
+        stump(T, m, normalize=False), stump(T, m, None, True, False)
+    )
+
+    ref = match(Q, T, max_distance=15.0, normalize=False)
+    comp = match(Q, T, None, None, 15.0, normalize=False)
+    npt.assert_almost_equal(ref, comp)
+    assert len(ref) > 1
+
+
+@pytest.mark.filterwarnings("ignore:Excluding")
+def test_mismatched_signatures_fall_back_to_normalized_function():
+    def non_norm(a, b):  # pragma: no cover
+        return "non_norm"
+
+    @core.non_normalized(non_norm)
+    def norm(a, b, c, normalize=True):
+        return "norm"
+
+    assert norm(1, 2, 3, normalize=False) == "norm"
