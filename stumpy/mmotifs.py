@@ -208,7 +208,14 @@ def mmotifs(
     nn_idx = I[np.arange(len(candidate_idx)), candidate_idx]
 
     while len(motif_distances) < max_motifs:
-        mdls, subspaces = mdl(T, m, candidate_idx, nn_idx, include)
+        mdls, subspaces = mdl(
+            T,
+            m,
+            candidate_idx,
+            nn_idx,
+            include,
+            T_subseq_isconstant=T_subseq_isconstant,
+        )
         if k is None:
             k = np.argmin(mdls)
             reset_k = True
