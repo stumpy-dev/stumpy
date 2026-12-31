@@ -15,6 +15,48 @@ m = [8, 9, 10]
 k = [1, 2, 3]
 
 
+@pytest.mark.filterwarnings("ignore:All-NaN slice encountered")
+def test_snippets_nan_inf_without_normalization():
+    with rng.fix_seed(0):
+        T = rng.RNG.normal(size=40)
+
+    T[10] = np.inf
+    ref_areas = snippets(T, m=8, k=2, s=4, normalize=False)[4]
+    T[10] = np.nan
+    cmp_areas = snippets(T, m=8, k=2, s=4, normalize=False)[4]
+    npt.assert_allclose(cmp_areas, ref_areas, atol=1.5e-07)
+
+
+@pytest.mark.parametrize("T", test_data)
+@pytest.mark.parametrize("k", [0, -1])
+def test_snippets_invalid_k(T, k):
+    with pytest.raises(ValueError, match="must be greater than or equal to 1"):
+        snippets(T, m=8, k=k)
+
+
+@pytest.mark.parametrize("T", test_data)
+@pytest.mark.parametrize(
+    "kwargs, ref_s",
+    [
+        ({"s": 0}, 1),
+        ({"s": -1}, 1),
+        ({"s": 100}, 8),
+        ({"percentage": 0.0}, 1),
+        ({"percentage": -0.5}, 1),
+    ],
+)
+def test_snippets_s_clipped(T, kwargs, ref_s):
+    ref = snippets(T, m=8, k=2, s=ref_s)
+    cmp = snippets(T, m=8, k=2, **kwargs)
+    npt.assert_array_equal(cmp[1], ref[1])
+    npt.assert_allclose(cmp[2], ref[2])
+
+    ref = snippets(T, m=8, k=2, normalize=False, s=ref_s)
+    cmp = snippets(T, m=8, k=2, normalize=False, **kwargs)
+    npt.assert_array_equal(cmp[1], ref[1])
+    npt.assert_allclose(cmp[2], ref[2])
+
+
 @pytest.mark.parametrize("T", test_data)
 @pytest.mark.parametrize("m", m)
 def test_get_all_mpdist_profiles(T, m):

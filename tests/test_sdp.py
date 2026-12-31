@@ -181,6 +181,33 @@ def test_pyfftw_sdp_init_len():
     return
 
 
+def test_pyfftw_sdp_output_is_not_overwritten():
+    if not sdp.PYFFTW_IS_AVAILABLE:  # pragma: no cover
+        pytest.skip("Skipping Test pyFFTW Not Installed")
+
+    # The internal output array is reused across calls, so the returned
+    # array must be a copy. Otherwise, the result of an earlier call is
+    # overwritten by a subsequent call.
+    init_len = 2**10
+    sdp_func = sdp._make_pyfftw_sliding_dot_product(
+        init_len=init_len, real_dtype="float64"
+    )
+
+    T = np.random.rand(init_len)
+    Q1 = np.random.rand(2**4)
+    Q2 = np.random.rand(2**4)
+
+    first = sdp_func(Q1, T)
+    ref_first = naive.rolling_window_dot_product(Q1, T)
+    second = sdp_func(Q2, T)
+    ref_second = naive.rolling_window_dot_product(Q2, T)
+
+    np.testing.assert_allclose(first, ref_first, atol=1.5e-07)
+    np.testing.assert_allclose(second, ref_second, atol=1.5e-07)
+
+    return
+
+
 def test_pyfftw_sdp_longdoube():
     if not sdp.PYFFTW_IS_AVAILABLE:  # pragma: no cover
         pytest.skip("Skipping Test pyFFTW Not Installed")

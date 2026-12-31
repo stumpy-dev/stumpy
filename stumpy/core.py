@@ -896,9 +896,17 @@ def _rolling_nanmin_1d(a, w=None):
         w = a.shape[0]
 
     half_window_size = int(math.ceil((w - 1) / 2))
-    return minimum_filter1d(a, size=w)[
-        half_window_size : half_window_size + a.shape[0] - w + 1
-    ]
+    window_slice = slice(half_window_size, half_window_size + a.shape[0] - w + 1)
+
+    a_isnan = np.isnan(a)
+    if not np.any(a_isnan):
+        return minimum_filter1d(a, size=w)[window_slice]
+
+    out = minimum_filter1d(np.where(a_isnan, np.inf, a), size=w)[window_slice]
+    # Use the original mask to distinguish all-NaN windows from valid infinities.
+    out[minimum_filter1d(a_isnan, size=w)[window_slice]] = np.nan
+
+    return out
 
 
 def _rolling_nanmax_1d(a, w=None):
@@ -926,9 +934,17 @@ def _rolling_nanmax_1d(a, w=None):
         w = a.shape[0]
 
     half_window_size = int(math.ceil((w - 1) / 2))
-    return maximum_filter1d(a, size=w)[
-        half_window_size : half_window_size + a.shape[0] - w + 1
-    ]
+    window_slice = slice(half_window_size, half_window_size + a.shape[0] - w + 1)
+
+    a_isnan = np.isnan(a)
+    if not np.any(a_isnan):
+        return maximum_filter1d(a, size=w)[window_slice]
+
+    out = maximum_filter1d(np.where(a_isnan, -np.inf, a), size=w)[window_slice]
+    # Use the original mask to distinguish all-NaN windows from valid infinities.
+    out[minimum_filter1d(a_isnan, size=w)[window_slice]] = np.nan
+
+    return out
 
 
 def rolling_nanmin(a, w):

@@ -168,7 +168,7 @@ def aamp_mmotifs(
         query_matches = aamp_match(
             Q=T[subspace_k, motif_idx : motif_idx + m],
             T=T[subspace_k],
-            T_subseq_isfinite=T_subseq_isfinite,
+            T_subseq_isfinite=T_subseq_isfinite[subspace_k],
             max_matches=max_matches,
             max_distance=max_distance,
             atol=atol,

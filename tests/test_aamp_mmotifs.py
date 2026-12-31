@@ -4,7 +4,7 @@ import numpy as np
 import numpy.testing as npt
 import pytest
 
-from stumpy import config, rng
+from stumpy import config, maamp, rng
 from stumpy.aamp_mmotifs import aamp_mmotifs
 
 test_data = [
@@ -254,3 +254,17 @@ def test_aamp_mmotifs_max_distance_numeric_types(T, max_distance):
 
     npt.assert_allclose(cmp[0], ref[0], atol=1.5e-07)
     npt.assert_allclose(cmp[1], ref[1], atol=1.5e-07)
+
+
+def test_aamp_mmotifs_uses_selected_dimension_mask():
+    T = np.array(
+        [
+            [0.0, 1.0, 2.0, 10.0, 0.0, 1.0, 2.0, 10.0, np.nan, 1.0, 2.0],
+            [5.0, 6.0, 7.0, 50.0, 5.0, 6.0, 7.0, 50.0, 5.0, 6.0, 7.0],
+        ]
+    )
+    P, I = maamp(T, 3)
+    _, indices, _, _ = aamp_mmotifs(
+        T, P, I, k=0, include=[1], cutoffs=np.inf, max_distance=0.0
+    )
+    npt.assert_array_equal(indices, [[0, 4, 8]])

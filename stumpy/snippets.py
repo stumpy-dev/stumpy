@@ -98,7 +98,9 @@ def _get_all_profiles(
         s = min(int(s), m)
     else:
         percentage = np.clip(percentage, 0.0, 1.0)
-        s = min(math.ceil(percentage * m), m)
+        s = math.ceil(percentage * m)
+
+    s = max(s, 1)
 
     right_pad = 0
     T_subseq_isconstant = core.process_isconstant(T, s, mpdist_T_subseq_isconstant)
@@ -192,7 +194,9 @@ def snippets(
         ``S[i]``). When ``s == m``, then the full length of ``S[i]`` is used to compute
         the ``mpdist_vect``. When ``s < m``, then shorter subsequences with length
         ``s`` from each ``S[i]`` is used to compute ``mpdist_vect``. When ``s`` is not
-        ``None``, then the ``percentage`` parameter is ignored.
+        ``None``, then the ``percentage`` parameter is ignored. Finally, ``s`` is
+        bounded by the (inclusive) integer range of ``[1, m]`` and all values of
+        ``s`` that falls outside of this range will be clipped accordingly.
 
     mpdist_percentage : float, default 0.05
         The percentage of distances that will be used to report ``mpdist``. The value
@@ -284,6 +288,12 @@ def snippets(
         )
 
     check_window_size(m, max_size=T.shape[0] // 2)
+
+    if k < 1:
+        raise ValueError(
+            f"The number of snippets, `k = {k}`, must be greater than or "
+            + "equal to 1."
+        )
 
     D = _get_all_profiles(
         T,
