@@ -386,10 +386,10 @@ def _choose_sdp_func(m, n):
     if m <= 64:  # 2**6
         return _njit_sliding_dot_product
 
-    if PYFFTW_IS_AVAILABLE:
+    if PYFFTW_IS_AVAILABLE:  # pragma: no cover
         return _pyfftw_sliding_dot_product
 
-    return _pocketfft_sliding_dot_product  # pragma: no cover
+    return _pocketfft_sliding_dot_product
 
 
 def _sliding_dot_product(Q, T):
