@@ -2641,7 +2641,8 @@ def rolling_isconstant(a, w, a_subseq_isconstant=None):
     Returns
     -------
     a_subseq_isconstant : numpy.ndarray
-        Rolling window isconstant
+        Rolling window isconstant. Note that when the input `a_subseq_isconstant`
+        is a boolean array, the same array object (i.e., not a copy) is returned.
     """
     if a_subseq_isconstant is None:
         a_subseq_isconstant = _rolling_isconstant
@@ -4362,11 +4363,9 @@ def process_isconstant(T, m, T_subseq_isconstant=None, T_subseq_isfinite=None):
     else:
         T_subseq_isconstant = rolling_isconstant(T, m, T_subseq_isconstant)
 
-    T_subseq_isconstant[...] = fix_isconstant_isfinite_conflicts(
+    return fix_isconstant_isfinite_conflicts(
         T, m, T_subseq_isconstant, T_subseq_isfinite
     )
-
-    return T_subseq_isconstant
 
 
 def deco_ray_tor(f):
