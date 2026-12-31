@@ -524,3 +524,15 @@ def test_normalize_positional_and_mixed_arguments():
     comp = match(Q, T, None, None, 15.0, normalize=False)
     npt.assert_almost_equal(ref, comp)
     assert len(ref) > 1
+
+
+@pytest.mark.filterwarnings("ignore:Excluding")
+def test_mismatched_signatures_fall_back_to_normalized_function():
+    def non_norm(a, b):  # pragma: no cover
+        return "non_norm"
+
+    @core.non_normalized(non_norm)
+    def norm(a, b, c, normalize=True):
+        return "norm"
+
+    assert norm(1, 2, 3, normalize=False) == "norm"
